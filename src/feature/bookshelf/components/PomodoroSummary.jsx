@@ -1,11 +1,13 @@
 import React, { useState, useMemo } from "react";
 import { usePomodoroStore } from "../stores/usePomodoroStore";
 import { useGoalStore } from "../stores/useGoalStore";
+import { useLanguageStore } from "../stores/useLanguageStore";
 import { Timer, Bookmark, Calendar as CalendarIcon, Pencil, X, Check, Clock } from "lucide-react";
 
 export const PomodoroSummary = () => {
   const { sessions, isSessionsLoading } = usePomodoroStore();
   const { categories } = useGoalStore();
+  const { t } = useLanguageStore();
   const [filterMode, setFilterMode] = useState("daily"); // daily, monthly, range
   const [filterDate, setFilterDate] = useState(new Date().toISOString().split('T')[0]);
   const [filterMonth, setFilterMonth] = useState(new Date().toISOString().slice(0, 7)); // YYYY-MM
@@ -85,16 +87,16 @@ export const PomodoroSummary = () => {
           <div className="w-12 h-12 rounded-2xl bg-lime-300/20 text-lime-400 flex items-center justify-center">
             <Timer size={24} />
           </div>
-          Rekapan Waktu Kerja
+          {t("pomodoro.title")}
         </h2>
 
         <div className="flex flex-col md:flex-row items-center gap-4">
           {/* Mode Selector */}
           <div className="flex bg-black/40 border border-white/10 rounded-xl p-1 shadow-inner">
             {[
-              { id: "daily", label: "Hari" },
-              { id: "monthly", label: "Bulan" },
-              { id: "range", label: "Rentang" },
+              { id: "daily", label: t("timeframe.daily") },
+              { id: "monthly", label: t("timeframe.monthly") },
+              { id: "range", label: t("timeframe.range") },
             ].map((mode) => (
               <button
                 key={mode.id}
@@ -161,8 +163,8 @@ export const PomodoroSummary = () => {
       ) : Object.keys(summaryByCategory).length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-gray-500 bg-white/5 rounded-3xl border border-dashed border-white/10">
           <Timer size={64} className="mb-4 opacity-20" />
-          <p className="text-xl font-medium">Belum ada sesi Pomodoro.</p>
-          <p className="text-sm">Selesaikan pomodoro untuk melihat rekapan waktu.</p>
+          <p className="text-xl font-medium">{t("pomodoro.empty_title")}</p>
+          <p className="text-sm">{t("pomodoro.empty_desc")}</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">

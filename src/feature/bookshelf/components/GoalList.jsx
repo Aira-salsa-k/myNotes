@@ -25,6 +25,7 @@ import {
   horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { Sunrise, Sun, Sunset, Moon, Trash2 } from "lucide-react";
+import { useLanguageStore } from "../stores/useLanguageStore";
 
 const SortableGoalColumn = ({
   periodId,
@@ -35,6 +36,23 @@ const SortableGoalColumn = ({
   className = "",
 }) => {
   const { setNodeRef } = useDroppable({ id: periodId });
+  const { t } = useLanguageStore();
+
+  const periodKeyMap = {
+    "pagi": "morning",
+    "siang": "afternoon",
+    "sore": "evening",
+    "malam": "night",
+    "senin": "monday",
+    "selasa": "tuesday",
+    "rabu": "wednesday",
+    "kamis": "thursday",
+    "jumat": "friday",
+    "sabtu": "saturday",
+    "minggu": "sunday"
+  };
+  
+  const mappedKey = periodKeyMap[title.toLowerCase()] || title.toLowerCase();
 
   return (
     <div
@@ -47,7 +65,7 @@ const SortableGoalColumn = ({
           {title === "Sore" && <Sunset size={14} className="text-lime-300" />}
           {title === "Malam" && <Moon size={14} className="text-lime-300" />}
           <h2 className="text-[11px] font-black text-lime-300 uppercase tracking-widest">
-            {title}
+            {t(`period.${mappedKey}`) !== `period.${mappedKey}` ? t(`period.${mappedKey}`) : title}
           </h2>
         </div>
         <span className="text-[11px] text-gray-600 font-bold px-2 py-0.5 rounded-full bg-white/5">
@@ -71,7 +89,7 @@ const SortableGoalColumn = ({
         {goals.length === 0 && (
           <div className="flex-1 flex items-center justify-center py-10 border border-dashed border-white/5 rounded-2xl">
             <span className="text-[10px] text-gray-700 font-black uppercase tracking-widest">
-              Kosong
+              {t("goal_list.empty_period")}
             </span>
           </div>
         )}
@@ -82,12 +100,13 @@ const SortableGoalColumn = ({
 
 const YearlyGrid = ({ selectedYear, goals, onEdit, activeId }) => {
   const { setNodeRef } = useDroppable({ id: `year-${selectedYear}` });
+  const { t } = useLanguageStore();
 
   return (
     <div className="flex flex-col gap-6 w-full">
       <div className="flex items-center gap-2 px-1">
         <h2 className="text-[11px] font-black text-lime-300 uppercase tracking-widest">
-          Goals Tahunan {selectedYear}
+          {t("goal_list.yearly_goals")} {selectedYear}
         </h2>
         <span className="text-[11px] text-gray-600 font-bold px-2 py-0.5 rounded-full bg-white/5">
           {goals.length}
@@ -113,7 +132,7 @@ const YearlyGrid = ({ selectedYear, goals, onEdit, activeId }) => {
         {goals.length === 0 && (
           <div className="col-span-full flex flex-col items-center justify-center py-20 border border-dashed border-white/5 rounded-3xl bg-white/[0.01]">
             <span className="text-xs text-gray-700 font-bold uppercase tracking-widest">
-              Tidak ada goal di tahun {selectedYear}
+              {t("goal_list.empty_year")} {selectedYear}
             </span>
           </div>
         )}
@@ -123,6 +142,7 @@ const YearlyGrid = ({ selectedYear, goals, onEdit, activeId }) => {
 };
 
 export const GoalList = ({ onEdit }) => {
+  const { t } = useLanguageStore();
   const {
     goals,
     searchQuery,
@@ -245,8 +265,8 @@ export const GoalList = ({ onEdit }) => {
     return (
       <div className="flex flex-col items-center justify-center py-20 text-gray-500 bg-white/5 rounded-3xl border border-dashed border-white/10">
         <ClipboardList size={64} className="mb-4 opacity-20" />
-        <p className="text-xl font-medium">Beban tugasmu kosong.</p>
-        <p className="text-sm">Klik tombol "Tambah Goal Baru" untuk memulai.</p>
+        <p className="text-xl font-medium">{t("goal_list.empty_inbox_title")}</p>
+        <p className="text-sm">{t("goal_list.empty_inbox_desc")}</p>
       </div>
     );
   }
@@ -286,7 +306,7 @@ export const GoalList = ({ onEdit }) => {
           {selectedTimeframe === "Yearly" && (
             <div className="flex items-center justify-between gap-4 bg-white/[0.02] border border-white/5 px-6 py-4 rounded-3xl w-max shadow-sm backdrop-blur-xl">
               <h3 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mr-4">
-                Pilih Tahun
+                {t("goal_list.select_year")}
               </h3>
               <div className="flex items-center gap-3">
                 <button
@@ -353,15 +373,15 @@ export const GoalList = ({ onEdit }) => {
                 </div>
                 <div className="flex flex-col">
                   <h2 className="text-sm font-bold text-white tracking-tight">
-                    Selesai & Arsip
+                    {t("goal_list.completed_title")}
                   </h2>
                   <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest leading-none mt-1">
-                    Target yang telah kamu capai
+                    {t("goal_list.completed_desc")}
                   </p>
                 </div>
                 <div className="flex-grow h-px bg-white/5 ml-4" />
                 <span className="text-[11px] text-gray-600 font-bold px-3 py-1 rounded-full bg-white/5 border border-white/5">
-                  {completedGoals.length} Selesai
+                  {completedGoals.length} {t("goal_list.completed_badge")}
                 </span>
               </div>
 

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useGoalStore } from "../stores/useGoalStore";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
+import { useLanguageStore } from "../stores/useLanguageStore";
 import { GridPattern } from "../../../components/ui/grid-pattern";
 import { cn } from "../../../lib/utils";
 
@@ -26,6 +27,7 @@ export const Sidebar = () => {
     setCurrentView,
   } = useGoalStore();
   const { user, logout } = useAuthStore();
+  const { t } = useLanguageStore();
   const [isGoalsExpanded, setIsGoalsExpanded] = useState(true);
 
   const handleMenuClick = (action) => {
@@ -36,10 +38,10 @@ export const Sidebar = () => {
   };
 
   const timeframes = [
-    { id: "Yearly", icon: <Target size={20} />, label: "Tahun Ini" },
-    { id: "Monthly", icon: <Calendar size={20} />, label: "Bulan Ini" },
-    { id: "Weekly", icon: <LayoutGrid size={20} />, label: "Minggu Ini" },
-    { id: "Daily", icon: <ListTodo size={20} />, label: "Hari Ini" },
+    { id: "Yearly", icon: <Target size={20} />, label: t("sidebar.year") },
+    { id: "Monthly", icon: <Calendar size={20} />, label: t("sidebar.month") },
+    { id: "Weekly", icon: <LayoutGrid size={20} />, label: t("sidebar.week") },
+    { id: "Daily", icon: <ListTodo size={20} />, label: t("sidebar.day") },
   ];
 
   return (
@@ -72,7 +74,7 @@ export const Sidebar = () => {
               Timeframe Planner
             </h2>
             <p className="text-gray-400 text-xs text-balance">
-              Petakan targetmu dan capai goalsmu secara bertahap.
+              {t("sidebar.desc")}
             </p>
           </div>
 
@@ -131,7 +133,7 @@ export const Sidebar = () => {
                   <Repeat size={20} />
                 </span>
                 <span className="font-bold text-sm tracking-tight">
-                  Daily Routine
+                  {t("sidebar.routine")}
                 </span>
               </button>
 
@@ -147,7 +149,7 @@ export const Sidebar = () => {
                   <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                 </span>
                 <span className="font-bold text-sm tracking-tight">
-                  Rekapan Waktu
+                  {t("sidebar.pomodoro")}
                 </span>
               </button>
             </nav>
@@ -169,14 +171,14 @@ export const Sidebar = () => {
             return (
               <div className="mt-auto p-5 rounded-3xl bg-gradient-to-br from-teal-500/10 to-transparent border border-white/5">
                 <p className="text-[10px] text-gray-500 font-medium">
-                  STATISTIK {selectedTimeframe.toUpperCase()}
+                  {t("sidebar.stats")} {selectedTimeframe.toUpperCase()}
                 </p>
                 <div className="mt-2 flex items-baseline gap-2">
                   <span className="text-2xl font-bold text-white">
                     {percentage}%
                   </span>
                   <span className="text-xs text-lime-300 font-bold whitespace-nowrap">
-                    Goal Tercapai
+                    {t("sidebar.goal_reached")}
                   </span>
                 </div>
                 <div className="mt-3 w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
@@ -186,7 +188,7 @@ export const Sidebar = () => {
                   />
                 </div>
                 <p className="text-[9px] text-gray-600 mt-2 font-medium">
-                  {completedCount} dari {totalCount} target selesai
+                  {completedCount} {t("sidebar.of")} {totalCount} {t("sidebar.completed")}
                 </p>
               </div>
             );
@@ -224,7 +226,7 @@ export const Sidebar = () => {
           e.stopPropagation();
           setSidebarOpen(!isSidebarOpen);
         }}
-        className={`fixed top-76 lg:top-20 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-lime-300 hover:bg-lime-300 hover:text-black transition-all duration-500 ease-in-out backdrop-blur-3xl z-50 ${
+        className={`fixed top-74.5 lg:top-20 w-10 h-10 rounded-full bg-white/5 border border-white/10 flex items-center justify-center text-lime-300 hover:bg-lime-300 hover:text-black transition-all duration-500 ease-in-out backdrop-blur-3xl z-50 ${
           isSidebarOpen
             ? "right-[300px] lg:left-[300px] lg:right-auto"
             : "right-6 lg:left-6 lg:right-auto"

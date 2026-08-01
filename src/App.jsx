@@ -5,11 +5,13 @@ import { useAuthStore } from "./feature/auth/stores/useAuthStore";
 import { useGoalStore } from "./feature/bookshelf/stores/useGoalStore";
 import { usePomodoroStore } from "./feature/bookshelf/stores/usePomodoroStore";
 import { useRoutineStore } from "./feature/bookshelf/stores/useRoutineStore";
+import { useLanguageStore } from "./feature/bookshelf/stores/useLanguageStore";
 import { LoadingState } from "./feature/bookshelf/components/LoadingState";
 import "./App.css";
 
 function App() {
   const { user, isLoading, initializeAuth } = useAuthStore();
+  const { t } = useLanguageStore();
 
   useEffect(() => {
     const unsubscribe = initializeAuth();
@@ -32,7 +34,7 @@ function App() {
   if (isLoading) {
     return (
       <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center text-lime-300">
-        <LoadingState message="menyiapkan aplikasi" />
+        <LoadingState message={t("app.loading")} />
       </div>
     );
   }

@@ -8,6 +8,7 @@ import { PomodoroSummary } from "./components/PomodoroSummary";
 import { PomodoroTimer } from "./components/PomodoroTimer";
 import { DailyRoutine } from "./components/DailyRoutine";
 import { useGoalStore } from "./stores/useGoalStore";
+import { useLanguageStore } from "./stores/useLanguageStore";
 import { GridPattern } from "../../components/ui/grid-pattern";
 import { LoadingState } from "./components/LoadingState";
 import { Footer } from "../../components/ui/footer";
@@ -18,6 +19,7 @@ export default function GoalPlannerFeature() {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const { isSidebarOpen, selectedTimeframe, setSidebarOpen, isGoalsLoading, currentView } =
     useGoalStore();
+  const { language, toggleLanguage, t } = useLanguageStore();
 
   const handleEdit = (goal) => {
     setEditingGoal(goal);
@@ -92,11 +94,34 @@ export default function GoalPlannerFeature() {
                   <div className="w-full md:w-auto min-w-[300px]">
                     <SearchBar />
                   </div>
+                  <div className="relative flex bg-white/5 border border-white/10 rounded-2xl p-1 w-24 h-11 select-none cursor-pointer" onClick={toggleLanguage}>
+                    <div 
+                      className={`absolute top-1 bottom-1 w-[42px] rounded-xl bg-lime-300/60 transition-all duration-300 ${
+                        language === 'id' ? 'left-1' : 'left-[46px]'
+                      }`}
+                    />
+                    <button
+                      type="button"
+                      className={`flex-1 flex items-center justify-center text-xs font-black z-10 transition-colors duration-300 ${
+                        language === 'id' ? 'text-black' : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      ID
+                    </button>
+                    <button
+                      type="button"
+                      className={`flex-1 flex items-center justify-center text-xs font-black z-10 transition-colors duration-300 ${
+                        language === 'en' ? 'text-black' : 'text-gray-400 hover:text-white'
+                      }`}
+                    >
+                      EN
+                    </button>
+                  </div>
                   <button
                     onClick={handleAdd}
                     className="w-full md:w-auto hover:bg-lime-300 hover:text-black transition-all bg-lime-300/10 text-lime-300 px-6 py-3 rounded-2xl flex items-center justify-center gap-2 text-sm font-bold border border-lime-300/20 whitespace-nowrap shadow-lg shadow-lime-300/5 hover:shadow-lime-300/20"
                   >
-                    <Plus size={18} /> Tambah Goal Baru
+                    <Plus size={18} /> {t("header.add_goal")}
                   </button>
                 </div>
               )}
@@ -109,7 +134,7 @@ export default function GoalPlannerFeature() {
       <main
         className={`transition-all duration-500 ease-in-out py-12 relative z-10 w-full ${isSidebarOpen ? "lg:pl-80 pl-0" : "pl-0"}`}
       >
-        <div className="max-w-[1600px] mx-auto px-6">
+        <div className="max-w-[1600px] mx-auto pl-3 pr-6 md:px-6">
           {currentView === "pomodoro" ? (
             <PomodoroSummary />
           ) : currentView === "routine" ? (
@@ -118,13 +143,13 @@ export default function GoalPlannerFeature() {
             <>
               <div className="mb-12 flex items-center gap-4">
                 <span className="px-4 py-2 rounded-2xl bg-white/5 border border-white/10 text-[10px] font-black text-lime-300 uppercase tracking-widest">
-                  {selectedTimeframe} Mode
+                  {selectedTimeframe} {t("header.mode")}
                 </span>
                 <div className="h-px bg-white/10 flex-grow"></div>
               </div>
               <div id="library" className="flex-col ">
                 {isGoalsLoading ? (
-                  <LoadingState message="Menyiapkan Targetmu" />
+                  <LoadingState message={t("loading.targets")} />
                 ) : (
                   <GoalList onEdit={handleEdit} />
                 )}

@@ -16,12 +16,14 @@ import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { GridPattern } from "./grid-pattern";
 import { Notification } from "./notification";
 import { cn } from "../../lib/utils";
+import { useLanguageStore } from "../../feature/bookshelf/stores/useLanguageStore";
 
 export function Footer() {
   const year = new Date().getFullYear();
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState(null);
+  const { t } = useLanguageStore();
 
   const socialLinks = [
     {
@@ -107,8 +109,7 @@ export function Footer() {
               </div>
             </div>
             <p className="text-gray-400 text-sm leading-relaxed max-w-sm">
-              Tetapkan tujuan tahunanmu. Pecah menjadi misi bulanan, target
-              mingguan, dan aksi harian yang real.
+              {t("footer.desc")}
             </p>
             <div className="flex gap-3">
               {socialLinks.map((item, i) => (
@@ -132,14 +133,14 @@ export function Footer() {
               <div className="flex items-center gap-3 mb-4">
                 <Bug className="text-lime-300" size={20} />
                 <h4 className="text-white font-bold text-lg">
-                  Feedback & Bug Report
+                  {t("footer.feedback")}
                 </h4>
               </div>
               <p className="text-gray-400 text-sm leading-relaxed">
-                Ada bug atau saran fitur ?
+                {t("footer.bug_question")}
               </p>
               <p className="text-gray-400 text-sm mb-6 leading-relaxed">
-                Bagikan pemikiran Anda untuk membantu kami menjadi lebih baik.
+                {t("footer.bug_desc")}
               </p>
               <form onSubmit={handleSendFeedback} className="flex gap-3">
                 <div className="relative flex-grow">
@@ -150,7 +151,7 @@ export function Footer() {
                     type="text"
                     value={feedback}
                     onChange={(e) => setFeedback(e.target.value)}
-                    placeholder="Tulis saran atau laporan bug di sini..."
+                    placeholder={t("footer.bug_placeholder")}
                     className="w-full bg-black/40 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-lime-500/50 focus:ring-1 focus:ring-lime-500/20 transition-all"
                     required
                     disabled={isSubmitting}
@@ -166,7 +167,7 @@ export function Footer() {
                   ) : (
                     <>
                       <Send size={16} />
-                      <span className="hidden sm:inline">Kirim</span>
+                      <span className="hidden sm:inline">{t("footer.send")}</span>
                     </>
                   )}
                 </button>

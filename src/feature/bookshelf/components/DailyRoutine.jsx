@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useRoutineStore } from "../stores/useRoutineStore";
+import { useLanguageStore } from "../stores/useLanguageStore";
 import { Plus, CheckCircle, Circle, Trash2, CalendarDays, TrendingUp, GripVertical, ChevronLeft, ChevronRight, Edit2, X, Check } from "lucide-react";
 import { LoadingState } from "./LoadingState";
 import {
@@ -137,6 +138,7 @@ const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine,
 
 export const DailyRoutine = () => {
   const { routines, routineLogs, isLoading, addRoutine, deleteRoutine, toggleRoutineStatus, updateRoutine, setRoutines } = useRoutineStore();
+  const { t, language } = useLanguageStore();
   const [newRoutine, setNewRoutine] = useState("");
   
   // Selected Date for checking off routines (defaults to today)
@@ -255,6 +257,48 @@ export const DailyRoutine = () => {
     setViewDate(new Date(todayDate.getFullYear(), todayDate.getMonth(), 1));
   }
 
+  // Calculate individual routine stats for the currently viewed month
+  const routineMonthlyStats = useMemo(() => {
+    return routines.map(routine => {
+      const completedDays = routineLogs.filter(log => {
+        if (log.routineId !== routine.id) return false;
+        const logDate = parseDateString(log.date);
+        return logDate.getFullYear() === currentYear && logDate.getMonth() === currentMonth;
+      }).length;
+      
+      const percent = daysInMonth > 0 ? Math.round((completedDays / daysInMonth) * 100) : 0;
+      
+      // Dynamic colors based on consistency level
+      let barColor = "bg-lime-500/20";
+      let textColor = "text-gray-500 font-bold";
+      
+      if (percent === 100) {
+        barColor = "bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.5)]";
+        textColor = "text-lime-300 font-black";
+      } else if (percent >= 75) {
+        barColor = "bg-lime-500/80";
+        textColor = "text-lime-400 font-bold";
+      } else if (percent >= 50) {
+        barColor = "bg-lime-500/50";
+        textColor = "text-lime-500/80 font-bold";
+      } else if (percent >= 25) {
+        barColor = "bg-lime-500/30";
+        textColor = "text-lime-600/70 font-semibold";
+      } else {
+        barColor = "bg-white/10";
+        textColor = "text-gray-500 font-medium";
+      }
+      
+      return {
+        ...routine,
+        completedDays,
+        percent,
+        barColor,
+        textColor
+      };
+    }).sort((a, b) => b.percent - a.percent); // Sort by highest completion
+  }, [routines, routineLogs, currentYear, currentMonth, daysInMonth]);
+
   if (isLoading) {
     return <LoadingState message="Menyiapkan Rutinitas" />;
   }
@@ -277,9 +321,9 @@ export const DailyRoutine = () => {
           <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 shadow-xl backdrop-blur-xl">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
               <h2 className="text-xl font-black text-white flex items-center gap-3 flex-wrap">
-                {isSelectedToday ? "Rutinitas Hari Ini" : isSelectedYesterday ? "Rutinitas Kemarin" : "Rutinitas"}
+                {isSelectedToday ? t("routine.today") : isSelectedYesterday ? t("routine.yesterday") : t("routine.default")}
                 <span className="text-[10px] bg-white/10 px-2.5 py-1.5 rounded-full text-gray-400 font-bold">
-                  {selectedDate.toLocaleDateString("id-ID", { weekday: "long", day: "numeric", month: "long" })}
+                  {selectedDate.toLocaleDateString(language === "en" ? "en-US" : "id-ID", { weekday: "long", day: "numeric", month: "long" })}
                 </span>
               </h2>
               <div className="flex items-center gap-2">
@@ -295,7 +339,7 @@ export const DailyRoutine = () => {
                     onClick={goToToday}
                     className="text-[11px] font-bold text-lime-300 px-2 hover:underline transition-all"
                   >
-                    Hari Ini
+                    {t("timeframe.daily")}
                   </button>
                   <button
                     onClick={nextDay}
@@ -336,7 +380,7 @@ export const DailyRoutine = () => {
 
                 {routines.length === 0 && (
                   <div className="text-center py-10 text-gray-500 font-medium text-sm border border-dashed border-white/10 rounded-2xl">
-                    Belum ada rutinitas. Tambahkan di bawah!
+                    {t("routine.empty")}
                   </div>
                 )}
               </div>
@@ -348,7 +392,7 @@ export const DailyRoutine = () => {
                 type="text"
                 value={newRoutine}
                 onChange={(e) => setNewRoutine(e.target.value)}
-                placeholder="Tambahkan rutinitas baru..."
+                placeholder={t("routine.add_placeholder")}
                 className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-500/50 transition-all focus:bg-white/10"
               />
               <button
@@ -368,14 +412,14 @@ export const DailyRoutine = () => {
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
               <h2 className="text-lg font-black text-white flex items-center gap-3">
                 <CalendarDays className="text-lime-400" size={20} />
-                Laporan
+                {t("routine.report")}
               </h2>
               <div className="flex items-center gap-2 bg-white/5 p-1 rounded-xl border border-white/10">
                 <button onClick={prevMonth} className="p-1.5 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
                   <ChevronLeft size={16} />
                 </button>
                 <button onClick={goToTodayMonth} className="text-[11px] font-bold text-lime-300 px-2 min-w-[100px] text-center">
-                  {viewDate.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}
+                  {viewDate.toLocaleDateString(language === "en" ? "en-US" : "id-ID", { month: "long", year: "numeric" })}
                 </button>
                 <button onClick={nextMonth} className="p-1.5 hover:bg-white/10 rounded-lg text-gray-400 hover:text-white transition-colors">
                   <ChevronRight size={16} />
@@ -385,7 +429,7 @@ export const DailyRoutine = () => {
 
             <div className="grid grid-cols-7 gap-2">
               {/* Day Headers */}
-              {["M", "S", "S", "R", "K", "J", "S"].map((day, i) => (
+              {(language === "en" ? ["S", "M", "T", "W", "T", "F", "S"] : ["M", "S", "S", "R", "K", "J", "S"]).map((day, i) => (
                 <div key={i} className="text-[10px] font-bold text-gray-500 text-center mb-2">
                   {day}
                 </div>
@@ -431,8 +475,8 @@ export const DailyRoutine = () => {
 
                     {/* Tooltip */}
                     <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none z-10 w-max bg-black/90 text-white text-[10px] px-3 py-1.5 rounded-lg border border-white/10 shadow-xl">
-                      <p className="font-bold text-lime-300 mb-0.5">{new Date(dateStr).toLocaleDateString("id-ID", { dateStyle: "medium" })}</p>
-                      <p className="text-gray-400">{stats.completed} dari {stats.total} selesai ({stats.percent}%)</p>
+                      <p className="font-bold text-lime-300 mb-0.5">{new Date(dateStr).toLocaleDateString(language === "en" ? "en-US" : "id-ID", { dateStyle: "medium" })}</p>
+                      <p className="text-gray-400">{stats.completed} {language === "en" ? "of" : "dari"} {stats.total} {language === "en" ? "completed" : "selesai"} ({stats.percent}%)</p>
                     </div>
                   </button>
                 );
@@ -440,7 +484,7 @@ export const DailyRoutine = () => {
             </div>
             
             <div className="mt-auto pt-8 flex flex-col gap-2">
-              <p className="text-xs text-gray-400 font-bold uppercase tracking-widest text-center mb-2">Tingkat Konsistensi</p>
+              <p className="text-xs text-gray-400 font-bold uppercase tracking-widest text-center mb-2">{t("routine.consistency")}</p>
               <div className="flex items-center justify-between text-[10px] text-gray-500 font-medium">
                 <span>0%</span>
                 <span>100%</span>
@@ -453,6 +497,31 @@ export const DailyRoutine = () => {
                 <div className="flex-1 rounded-sm bg-lime-400"></div>
               </div>
             </div>
+
+            {/* Individual Routine Stats */}
+            {routines.length > 0 && (
+              <div className="mt-8 pt-6 border-t border-white/5 flex flex-col gap-4">
+                <h3 className="text-xs text-gray-400 font-bold uppercase tracking-widest">{t("routine.summary_title")}</h3>
+                <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto custom-scrollbar pr-2">
+                  {routineMonthlyStats.map(stat => (
+                    <div key={stat.id} className="flex flex-col gap-1.5">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-bold text-gray-300 truncate pr-2" title={stat.title}>{stat.title}</span>
+                        <span className={`text-xs whitespace-nowrap transition-all duration-300 ${stat.textColor}`}>
+                          {stat.completedDays} / {daysInMonth} <span className="ml-1">({stat.percent}%)</span>
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
+                        <div 
+                          className={`h-full rounded-full transition-all duration-500 ${stat.barColor}`}
+                          style={{ width: `${stat.percent}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
           </div>
         </div>

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { X, Save, Plus, Edit2, Trash2 } from "lucide-react";
 import { useGoalStore, TIMEFRAME_PERIODS, UNASSIGNED_PERIOD } from "../stores/useGoalStore";
+import { useLanguageStore } from "../stores/useLanguageStore";
 
 const COLOR_OPTIONS = [
   "text-cyan-400 border-cyan-400/20 bg-cyan-400/10",
@@ -14,6 +15,7 @@ const COLOR_OPTIONS = [
 
 export const GoalForm = ({ editData, onCloseEdit }) => {
   const { addGoal, updateGoal, selectedTimeframe, categories, addCategory, updateCategory, deleteCategory } = useGoalStore();
+  const { t } = useLanguageStore();
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -76,7 +78,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
       <div className="flex items-center justify-between mb-8">
         <h2 className="text-lg font-bold text-white flex items-center gap-2">
           <div className="w-1.5 h-1.5 rounded-full bg-lime-300" />
-          {editData ? "Edit Target" : "New Target"}
+          {editData ? t("goal.edit") : t("goal.new")}
         </h2>
         <button
           onClick={onCloseEdit}
@@ -94,7 +96,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
           <input
             type="text"
             required
-            placeholder="Apa yang ingin kamu capai?"
+            placeholder={t("goal.title_placeholder")}
             className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-lime-500/50 transition-all"
             value={formData.title}
             onChange={(e) =>
@@ -108,7 +110,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             Deskripsi (Opsional)
           </label>
           <textarea
-            placeholder="Tambahkan detail jika perlu..."
+            placeholder={t("goal.desc_placeholder")}
             rows={4}
             className="w-full bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-lime-500/50 transition-all resize-none"
             value={formData.description}
@@ -221,20 +223,29 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                       : "bg-white/5 text-gray-500 border-white/5 hover:border-white/10"
                   }`}
                 >
-                  {tf}
+                  {t(`timeframe.${tf.toLowerCase()}`)}
                 </button>
               ))}
             </div>
           </div>
         </div>
 
-        <button
-          type="submit"
-          className="w-full bg-lime-300 text-black text-sm font-medium py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-lime-200 transition-all mt-4"
-        >
-          <Save size={20} />
-          {editData ? "Simpan Perubahan" : "Simpan Goal"}
-        </button>
+        <div className="flex gap-3 mt-4">
+          <button
+            type="button"
+            onClick={onCloseEdit}
+            className="flex-1 px-4 py-3 rounded-xl font-bold text-white bg-white/5 hover:bg-white/10 transition-colors"
+          >
+            {t("action.cancel")}
+          </button>
+          <button
+            type="submit"
+            className="flex-1 px-4 py-3 rounded-xl font-bold text-black bg-lime-300 hover:bg-lime-400 transition-colors flex items-center justify-center gap-2"
+          >
+            <Save size={18} />
+            {t("action.save")}
+          </button>
+        </div>
       </form>
     </div>
   );
