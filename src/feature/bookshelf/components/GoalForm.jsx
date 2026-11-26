@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { X, Save, Plus, Edit2, Trash2 } from "lucide-react";
 import { useGoalStore, TIMEFRAME_PERIODS, UNASSIGNED_PERIOD } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
+import { ReminderFields } from "./ReminderFields";
+import { DEFAULT_REMINDER, isReminderValid } from "../utils/reminder";
 
 const COLOR_OPTIONS = [
   "text-cyan-400 border-cyan-400/20 bg-cyan-400/10",
@@ -15,7 +17,8 @@ const COLOR_OPTIONS = [
 
 export const GoalForm = ({ editData, onCloseEdit }) => {
   const { addGoal, updateGoal, selectedTimeframe, categories, addCategory, updateCategory, deleteCategory } = useGoalStore();
-  const { t } = useLanguageStore();
+  const { t, language } = useLanguageStore();
+  const [reminderError, setReminderError] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -37,6 +40,10 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!isReminderValid(formData.reminder)) {
+      setReminderError(true);
+      return;
+    }
     if (editData) {
       updateGoal(editData.id, formData);
     } else {
@@ -91,7 +98,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
       <form onSubmit={handleSubmit} className="space-y-6">
         <div>
           <label className="block text-sm font-medium text-gray-400 mb-2">
-            Judul Goal
+            {t("goal.title_label")}
           </label>
           <input
             type="text"
@@ -107,7 +114,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
 
         <div>
           <label className="block text-sm font-medium text-gray-400 mb-2">
-            Deskripsi (Opsional)
+            {t("goal.desc_label")}
           </label>
           <textarea
             placeholder={t("goal.desc_placeholder")}
@@ -124,7 +131,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
           <div>
             <div className="flex items-center justify-between mb-2">
               <label className="block text-sm font-medium text-gray-400">
-                Kategori
+                {t("goal.category_label")}
               </label>
               <button 
                 type="button" 
@@ -135,7 +142,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 }}
                 className="text-[10px] text-lime-300 font-bold hover:underline"
               >
-                {isAddingCategory ? "Batal" : "+ Kategori Baru"}
+                {isAddingCategory ? t("goal.cancel_category") : t("goal.new_category")}
               </button>
             </div>
 
@@ -143,7 +150,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
               <div className="bg-white/5 border border-white/10 rounded-xl p-3 mb-3 flex flex-col gap-3">
                 <input
                   type="text"
-                  placeholder="Nama kategori"
+                  placeholder={t("goal.category_placeholder")}
                   value={newCatName}
                   onChange={(e) => setNewCatName(e.target.value)}
                   className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs text-white outline-none"
@@ -161,11 +168,11 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 <div className="flex items-center justify-between mt-1">
                   {editingCategoryId ? (
                     <button type="button" onClick={() => { handleDeleteCategory(editingCategoryId); setIsAddingCategory(false); }} className="text-red-400 hover:text-red-300 text-xs flex items-center gap-1">
-                      <Trash2 size={12}/> Hapus
+                      <Trash2 size={12}/> {t("action.delete")}
                     </button>
                   ) : <div></div>}
                   <button type="button" onClick={handleSaveCategory} className="bg-lime-300 text-black px-3 py-1.5 rounded-lg text-xs font-bold hover:bg-lime-400">
-                    {editingCategoryId ? "Simpan Perubahan" : "Simpan Kategori"}
+                    {editingCategoryId ? t("goal.save_changes") : t("goal.save_category")}
                   </button>
                 </div>
               </div>
@@ -199,7 +206,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
 
           <div>
             <label className="block text-sm font-medium text-gray-400 mb-2">
-              Waktu (Timeframe)
+              {t("goal.timeframe_label")}
             </label>
             <div className="flex flex-wrap gap-2">
               {timeframes.map((tf) => (
@@ -229,6 +236,21 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             </div>
           </div>
         </div>
+
+        <ReminderFields
+          value={{ ...DEFAULT_REMINDER, ...formData.reminder }}
+          onChange={(reminder) => {
+            setReminderError(false);
+            setFormData({ ...formData, reminder });
+          }}
+        />
+        {reminderError && (
+          <p className="text-xs text-red-400">
+            {language === "en"
+              ? "Complete the notification date, day, and time."
+              : "Lengkapi tanggal, hari, dan jam notifikasi."}
+          </p>
+        )}
 
         <div className="flex gap-3 mt-4">
           <button

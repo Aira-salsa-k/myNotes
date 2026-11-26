@@ -1,0 +1,86 @@
+export const LANDING_CONTENT = {
+  id: {
+    nav: { features: "Fitur", how: "Cara Kerja", faq: "FAQ", login: "Masuk" },
+    hero: {
+      badge: "Goal planner & habit tracker",
+      title: "Goalsok  tahunan,",
+      highlight: "jadi aksi harian.",
+      desc: "Reminderkuh membantu kamu memetakan target dari tahunan sampai harian, fokus mengerjakannya, dan menjaga kebiasaan tetap konsisten.",
+      primary: "Mulai Gratis",
+      secondary: "Lihat Fitur",
+    },
+    preview: {
+      title: "Contoh peta target",
+      levels: [
+        ["Tahunan", "Luncurkan portofolio"],
+        ["Bulanan", "Selesaikan 2 proyek"],
+        ["Mingguan", "Desain halaman utama"],
+        ["Harian", "Fokus 2 sesi pomodoro"],
+      ],
+    },
+    featuresTitle: "Semua yang kamu butuhkan untuk tetap on track",
+    features: [
+      ["Peta Target", "Susun target Tahunan, Bulanan, Mingguan, dan Harian. Kelompokkan dengan kategori dan geser sesuai periodenya."],
+      ["Pengingat", "Atur notifikasi per tanggal, hari tertentu, akhir minggu, atau akhir bulan. Muncul saat aplikasi terbuka."],
+      ["Pomodoro", "Fokus dengan durasi kerja dan istirahat yang bisa diatur bebas, langsung dari kartu target."],
+      ["Daily Routine", "Catat rutinitas harian, centang saat selesai, dan bangun kebiasaan sedikit demi sedikit."],
+      ["Laporan", "Lihat rekap waktu fokus dan tingkat konsistensi rutinitasmu."],
+      ["Nyaman Dipakai", "Mode gelap dan terang, dua bahasa, serta data tersinkron dengan akunmu."],
+    ],
+    howTitle: "Mulai dalam tiga langkah",
+    steps: [
+      ["Petakan", "Tulis target tahunan, lalu pecah menjadi langkah bulanan dan mingguan."],
+      ["Kerjakan", "Pilih target hari ini dan jalankan Pomodoro."],
+      ["Pantau", "Cek progres, waktu fokus, dan konsistensi kebiasaanmu."],
+    ],
+    faqTitle: "Pertanyaan umum",
+    faqs: [
+      ["Apakah gratis?", "Ya, kamu bisa daftar dan langsung memakainya tanpa biaya."],
+      ["Apakah notifikasi muncul saat aplikasi ditutup?", "Belum. Notifikasi muncul selama aplikasi masih terbuka di browser, termasuk di tab latar belakang."],
+      ["Bagaimana cara masuk?", "Kamu bisa memakai email dan password atau akun Google."],
+    ],
+    cta: { title: "Siap mengerjakan targetmu?", desc: "Buat akun dan tulis target pertamamu hari ini.", button: "Buat Akun" },
+  },
+  en: {
+    nav: { features: "Features", how: "How It Works", faq: "FAQ", login: "Sign In" },
+    hero: {
+      badge: "Goal planner & habit tracker",
+      title: "Yearly dreams,",
+      highlight: "daily actions.",
+      desc: "Reminderkuh helps you map goals from yearly to daily, focus on getting them done, and keep your habits consistent.",
+      primary: "Start Free",
+      secondary: "See Features",
+    },
+    preview: {
+      title: "Sample goal map",
+      levels: [
+        ["Yearly", "Launch my portfolio"],
+        ["Monthly", "Finish 2 projects"],
+        ["Weekly", "Design the home page"],
+        ["Daily", "2 focused pomodoros"],
+      ],
+    },
+    featuresTitle: "Everything you need to stay on track",
+    features: [
+      ["Goal Mapping", "Plan Yearly, Monthly, Weekly, and Daily goals. Group them by category and drag them into periods."],
+      ["Reminders", "Set notifications for a date, specific days, weekends, or month end. They appear while the app is open."],
+      ["Pomodoro", "Focus with fully adjustable work and break lengths, straight from a goal card."],
+      ["Daily Routine", "List daily routines, check them off, and build habits step by step."],
+      ["Reports", "Review your focus time and routine consistency."],
+      ["Comfortable", "Dark and light mode, two languages, and data synced to your account."],
+    ],
+    howTitle: "Get started in three steps",
+    steps: [
+      ["Map", "Write a yearly goal, then break it into monthly and weekly steps."],
+      ["Do", "Pick today's goal and run a Pomodoro."],
+      ["Track", "Check your progress, focus time, and habit consistency."],
+    ],
+    faqTitle: "Frequently asked questions",
+    faqs: [
+      ["Is it free?", "Yes, sign up and start using it at no cost."],
+      ["Do notifications appear when the app is closed?", "Not yet. They appear while the app is open in your browser, including in a background tab."],
+      ["How do I sign in?", "Use email and password or your Google account."],
+    ],
+    cta: { title: "Ready to work on your goals?", desc: "Create an account and write your first goal today.", button: "Create Account" },
+  },
+};

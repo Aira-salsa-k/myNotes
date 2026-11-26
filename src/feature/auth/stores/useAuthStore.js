@@ -8,21 +8,40 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
 } from "firebase/auth";
-import { auth } from "../../../lib/firebase";
+import { doc, onSnapshot } from "firebase/firestore";
+import { auth, db } from "../../../lib/firebase";
 
 const googleProvider = new GoogleAuthProvider();
 
 export const useAuthStore = create((set) => ({
   user: null,
+  isAdmin: false,
   isLoading: true,
   error: null,
 
   // Setup auth listener
   initializeAuth: () => {
+    let unsubscribeAdmin = null;
     const unsubscribe = onAuthStateChanged(auth, (user) => {
-      set({ user, isLoading: false });
+      if (unsubscribeAdmin) unsubscribeAdmin();
+      unsubscribeAdmin = null;
+      set({ user, isAdmin: false, isLoading: false });
+
+      if (!user) return;
+      // Akun admin = akun yang punya dokumen admins/{uid} (dibuat lewat Firebase Console)
+      unsubscribeAdmin = onSnapshot(
+        doc(db, "admins", user.uid),
+        (snapshot) => set({ isAdmin: snapshot.exists() }),
+        (error) => {
+          console.error("Error checking admin role:", error);
+          set({ isAdmin: false });
+        }
+      );
     });
-    return unsubscribe;
+    return () => {
+      if (unsubscribeAdmin) unsubscribeAdmin();
+      unsubscribe();
+    };
   },
 
   register: async (email, password) => {

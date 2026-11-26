@@ -150,6 +150,7 @@ export function Footer() {
                   <input
                     type="text"
                     value={feedback}
+                    maxLength={2000}
                     onChange={(e) => setFeedback(e.target.value)}
                     placeholder={t("footer.bug_placeholder")}
                     className="w-full bg-black/40 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-lime-500/50 focus:ring-1 focus:ring-lime-500/20 transition-all"

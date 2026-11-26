@@ -9,7 +9,8 @@ import {
   Target,
   LogOut,
   User,
-  Repeat
+  Repeat,
+  Inbox
 } from "lucide-react";
 import { useGoalStore } from "../stores/useGoalStore";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
@@ -26,7 +27,7 @@ export const Sidebar = () => {
     currentView,
     setCurrentView,
   } = useGoalStore();
-  const { user, logout } = useAuthStore();
+  const { user, isAdmin, logout } = useAuthStore();
   const { t } = useLanguageStore();
   const [isGoalsExpanded, setIsGoalsExpanded] = useState(true);
 
@@ -91,7 +92,7 @@ export const Sidebar = () => {
               </button>
               
               {isGoalsExpanded && (
-                <nav className="flex flex-col gap-3 pl-3 border-l border-white/5 ml-2">
+                <nav data-tour="timeframes" className="flex flex-col gap-3 pl-3 border-l border-white/5 ml-2">
                   {timeframes.map((tf) => (
                     <button
                       key={tf.id}
@@ -122,6 +123,7 @@ export const Sidebar = () => {
 
             <nav className="flex flex-col gap-3">
               <button
+                data-tour="routine"
                 onClick={() => handleMenuClick(() => setCurrentView("routine"))}
                 className={`flex items-center gap-4 px-5 py-5 rounded-lg transition-all border whitespace-nowrap ${
                   currentView === "routine"
@@ -138,6 +140,7 @@ export const Sidebar = () => {
               </button>
 
               <button
+                data-tour="pomodoro"
                 onClick={() => handleMenuClick(() => setCurrentView("pomodoro"))}
                 className={`flex items-center gap-4 px-5 py-5 rounded-lg transition-all border whitespace-nowrap ${
                   currentView === "pomodoro"
@@ -152,6 +155,23 @@ export const Sidebar = () => {
                   {t("sidebar.pomodoro")}
                 </span>
               </button>
+              {isAdmin && (
+                <button
+                  onClick={() => handleMenuClick(() => setCurrentView("feedback"))}
+                  className={`flex items-center gap-4 px-5 py-5 rounded-lg transition-all border whitespace-nowrap ${
+                    currentView === "feedback"
+                      ? "bg-lime-300/10 border-lime-300/40 text-lime-300 shadow-[0_0_30px_rgba(190,242,100,0.15)]"
+                      : "bg-white/[0.03] border-white/5 text-gray-400 hover:bg-white/10 hover:border-white/10"
+                  }`}
+                >
+                  <span className={currentView === "feedback" ? "text-lime-300" : "text-gray-500"}>
+                    <Inbox size={20} />
+                  </span>
+                  <span className="font-bold text-sm tracking-tight">
+                    Feedback (Admin)
+                  </span>
+                </button>
+              )}
             </nav>
 
           {/* Dynamic Statistics */}

@@ -1,10 +1,11 @@
 import React, { useState } from "react";
 import { useAuthStore } from "./stores/useAuthStore";
-import { Target, Mail, Lock, Eye, EyeOff } from "lucide-react";
+import { useThemeStore } from "../bookshelf/stores/useThemeStore";
+import { Target, Mail, Lock, Eye, EyeOff, Sun, Moon, ArrowLeft } from "lucide-react";
 import { LoadingState } from "../bookshelf/components/LoadingState";
 
-export const AuthFeature = () => {
-  const [isLogin, setIsLogin] = useState(true);
+export const AuthFeature = ({ initialMode = "login", onBack }) => {
+  const [isLogin, setIsLogin] = useState(initialMode === "login");
   const [isForgotPass, setIsForgotPass] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -13,6 +14,7 @@ export const AuthFeature = () => {
 
   const { login, register, resetPassword, error, isLoading, clearError } =
     useAuthStore();
+  const { theme, toggleTheme } = useThemeStore();
 
   const getFriendlyErrorMessage = (err) => {
     if (!err) return "";
@@ -67,6 +69,29 @@ export const AuthFeature = () => {
   return (
     <div className="min-h-screen bg-[#0b0b0b] flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {isLoading && <LoadingState fullScreen message="Memproses Autentikasi" />}
+      {onBack && (
+        <button
+          type="button"
+          onClick={onBack}
+          aria-label="Kembali ke beranda"
+          className="fixed top-6 left-6 z-20 w-11 h-11 rounded-2xl bg-white/5 border border-white/10 hover:bg-lime-300/10 hover:border-lime-300/30 flex items-center justify-center text-lime-300 transition-all cursor-pointer"
+        >
+          <ArrowLeft size={18} />
+        </button>
+      )}
+      {/* Theme Toggle in Top Right */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label="Toggle theme"
+        className="fixed top-6 right-6 z-20 w-11 h-11 rounded-2xl bg-white/5 border border-white/10 hover:bg-lime-300/10 hover:border-lime-300/30 flex items-center justify-center text-gray-400 hover:text-lime-300 transition-all cursor-pointer"
+      >
+        {theme === "dark" ? (
+          <Sun size={18} className="text-lime-300" />
+        ) : (
+          <Moon size={18} className="text-lime-300" />
+        )}
+      </button>
       {/* Background elements */}
       <div className="absolute inset-0 pointer-events-none z-0">
         <div className="absolute top-1/4 left-1/4 w-[300px] h-[300px] bg-lime-500/10 blur-[100px] rounded-full"></div>
@@ -75,12 +100,17 @@ export const AuthFeature = () => {
 
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-10">
-          <Target
-            className="mx-auto text-lime-300 mb-4 animate-pulse"
-            size={48}
-          />
-          <h1 className="text-3xl font-black text-white">Goal Planner</h1>
-          <p className="text-gray-400 text-sm mt-2">
+      
+          <h2 className="text-md text-neutral-400 mb-4">
+           " Tetapkan tujuan tahunanmu. Pecah menjadi misi bulanan, target
+            mingguan, dan aksi harian yang real "
+          </h2>
+          <h1 className="text-3xl font-black text-lime-300/70">
+            <span className="text-3xl font-black opacity-40">. </span>Reminder
+            <span className="text-3xl font-black">kuh</span>{" "}
+            <span className="text-3xl font-black opacity-40"> .</span>
+          </h1>
+          <p className="text-gray-500 text-sm mt-2">
             {isForgotPass
               ? "Reset Password"
               : isLogin
@@ -89,7 +119,7 @@ export const AuthFeature = () => {
           </p>
         </div>
 
-        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-8 shadow-2xl">
+        <div className="bg-white/5 backdrop-blur-xl border border-white/10 rounded-3xl p-6 shadow-2xl">
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Error / Success Messages */}
             {error && (
@@ -155,22 +185,22 @@ export const AuthFeature = () => {
               disabled={isLoading}
               className="w-full bg-lime-300 text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-lime-200 transition-all disabled:opacity-50"
             >
-              {isLoading ? (
-                "Memproses..."
-              ) : isForgotPass ? (
-                "Kirim Link Reset"
-              ) : isLogin ? (
-                "Masuk"
-              ) : (
-                "Daftar"
-              )}
+              {isLoading
+                ? "Memproses..."
+                : isForgotPass
+                  ? "Kirim Link Reset"
+                  : isLogin
+                    ? "Masuk"
+                    : "Daftar"}
             </button>
 
             {!isForgotPass && (
               <>
                 <div className="relative flex items-center py-2">
                   <div className="flex-grow border-t border-white/10"></div>
-                  <span className="flex-shrink-0 mx-4 text-gray-500 text-xs">Atau</span>
+                  <span className="flex-shrink-0 mx-4 text-gray-500 text-xs">
+                    Atau
+                  </span>
                   <div className="flex-grow border-t border-white/10"></div>
                 </div>
 
