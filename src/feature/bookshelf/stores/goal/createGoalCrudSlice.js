@@ -11,6 +11,7 @@ import {
 } from "firebase/firestore";
 import { db, auth } from "../../../../lib/firebase";
 import { usePomodoroStore } from "../usePomodoroStore";
+import { useRoutineStore } from "../useRoutineStore";
 import { UNASSIGNED_PERIOD, TIMEFRAME_PERIODS } from "./goalConstants";
 
 export const createGoalCrudSlice = (set, get) => ({
@@ -109,18 +110,51 @@ export const createGoalCrudSlice = (set, get) => ({
     }
 
     // Optimistic UI
+    const isRootYearlyRename =
+      currentGoal?.level === "yearly" &&
+      currentGoal?.chainId &&
+      finalUpdatedGoal.title &&
+      finalUpdatedGoal.title !== currentGoal.title;
+
     set((state) => ({
-      goals: state.goals.map((goal) =>
-        goal.id === id ? { ...goal, ...finalUpdatedGoal } : goal
-      ),
+      goals: state.goals.map((goal) => {
+        if (goal.id === id) return { ...goal, ...finalUpdatedGoal };
+        if (isRootYearlyRename && goal.chainId === currentGoal.chainId) {
+          return { ...goal, rootGoalTitle: finalUpdatedGoal.title };
+        }
+        return goal;
+      }),
     }));
 
     // Sync with active Pomodoro timer and existing Pomodoro sessions
     usePomodoroStore.getState().syncGoalWithSessions(id, finalUpdatedGoal);
 
     try {
+      const batch = writeBatch(db);
       const goalRef = doc(db, "goals", id);
-      await updateDoc(goalRef, finalUpdatedGoal);
+      batch.update(goalRef, finalUpdatedGoal);
+
+      if (isRootYearlyRename) {
+        const siblingGoals = get().goals.filter(
+          (g) => g.chainId === currentGoal.chainId && g.id !== id
+        );
+        siblingGoals.forEach((sibling) => {
+          batch.update(doc(db, "goals", sibling.id), {
+            rootGoalTitle: finalUpdatedGoal.title,
+          });
+        });
+
+        const linkedRoutines = (useRoutineStore.getState().routines || []).filter(
+          (r) => r.chainId === currentGoal.chainId
+        );
+        linkedRoutines.forEach((r) => {
+          batch.update(doc(db, "routines", r.id), {
+            linkedGoalTitle: finalUpdatedGoal.title,
+          });
+        });
+      }
+
+      await batch.commit();
     } catch (error) {
       console.error("Error updating goal:", error);
     }

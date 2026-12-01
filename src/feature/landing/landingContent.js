@@ -3,7 +3,7 @@ export const LANDING_CONTENT = {
     nav: { features: "Fitur", how: "Cara Kerja", faq: "FAQ", login: "Masuk" },
     hero: {
       badge: "Goal planner & habit tracker",
-      title: "Goalsok  tahunan,",
+      title: "Goal tahunan,",
       highlight: "jadi aksi harian.",
       desc: "Reminderkuh membantu kamu memetakan target dari tahunan sampai harian, fokus mengerjakannya, dan menjaga kebiasaan tetap konsisten.",
       primary: "Mulai Gratis",

@@ -214,11 +214,15 @@ export default function GoalPlannerFeature() {
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div
-            className="absolute inset-0 bg-white/5 backdrop-blur-[2px]"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={closeModal}
-          ></div>
-          <div className="relative w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl z-10 custom-scrollbar shadow-[0_0_50px_rgba(0,0,0,0.5)] border border-white/10">
-            <GoalForm editData={editingGoal} onCloseEdit={closeModal} />
+          />
+          <div className="relative w-full max-w-xl z-10">
+            <GoalForm
+              key={editingGoal?.id || "new-goal"}
+              editData={editingGoal}
+              onCloseEdit={closeModal}
+            />
           </div>
         </div>
       )}

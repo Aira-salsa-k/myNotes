@@ -24,6 +24,10 @@ export const useRoutineStore = create((set, get) => ({
     const user = auth.currentUser;
     if (!user) return;
 
+    const { unsubscribeRoutines, unsubscribeLogs } = get();
+    if (unsubscribeRoutines) unsubscribeRoutines();
+    if (unsubscribeLogs) unsubscribeLogs();
+
     // Fetch Routines
     const qRoutines = query(collection(db, "routines"), where("userId", "==", user.uid));
     const unsubRoutines = onSnapshot(qRoutines, (snapshot) => {
@@ -67,7 +71,7 @@ export const useRoutineStore = create((set, get) => ({
     });
   },
 
-  addRoutine: async (title) => {
+  addRoutine: async (title, metadata = {}) => {
     const user = auth.currentUser;
     if (!user || !title.trim()) return;
 
@@ -76,6 +80,10 @@ export const useRoutineStore = create((set, get) => ({
       title: title.trim(),
       createdAt: serverTimestamp(),
       orderIndex: get().routines.length,
+      ...(metadata.chainId ? { chainId: metadata.chainId } : {}),
+      ...(metadata.linkedGoalId ? { linkedGoalId: metadata.linkedGoalId } : {}),
+      ...(metadata.linkedGoalTitle ? { linkedGoalTitle: metadata.linkedGoalTitle } : {}),
+      ...(metadata.category ? { category: metadata.category } : {}),
     };
 
     try {
@@ -97,8 +105,36 @@ export const useRoutineStore = create((set, get) => ({
   deleteRoutine: async (id) => {
     try {
       await deleteDoc(doc(db, "routines", id));
+      await get().deleteLogsForRoutines([id]);
     } catch (error) {
       console.error("Error deleting routine:", error);
+    }
+  },
+
+  // Removes every completion log belonging to the given routines
+  // (chunked to stay under Firestore's 500-writes-per-batch limit).
+  deleteLogsForRoutines: async (routineIds = []) => {
+    const idSet = new Set(routineIds);
+    if (idSet.size === 0) return;
+    const logsToDelete = get().routineLogs.filter((log) =>
+      idSet.has(log.routineId)
+    );
+    if (logsToDelete.length === 0) return;
+
+    set((state) => ({
+      routineLogs: state.routineLogs.filter((log) => !idSet.has(log.routineId)),
+    }));
+
+    try {
+      for (let i = 0; i < logsToDelete.length; i += 450) {
+        const batch = writeBatch(db);
+        logsToDelete.slice(i, i + 450).forEach((log) => {
+          batch.delete(doc(db, "routineLogs", log.id));
+        });
+        await batch.commit();
+      }
+    } catch (error) {
+      console.error("Error deleting routine logs:", error);
     }
   },
 

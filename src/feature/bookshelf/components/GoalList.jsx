@@ -5,7 +5,16 @@ import {
   UNASSIGNED_PERIOD,
 } from "../stores/useGoalStore";
 import { GoalCard } from "./GoalCard";
-import { ClipboardList, ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ClipboardList,
+  ChevronLeft,
+  ChevronRight,
+  Sunrise,
+  Sun,
+  Sunset,
+  Moon,
+  Trash2,
+} from "lucide-react";
 import {
   DndContext,
   closestCenter,
@@ -22,10 +31,17 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
-  horizontalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Sunrise, Sun, Sunset, Moon, Trash2 } from "lucide-react";
 import { useLanguageStore } from "../stores/useLanguageStore";
+import {
+  formatDailyDateLabel,
+  formatWeekRangeLabel,
+  getIsoWeekInfo,
+  getStartOfWeekMondayKey,
+  isGoalCompletedForContext,
+  parseDateKey,
+  toDateKey,
+} from "../utils/goalPeriodUtils";
 
 const SortableGoalColumn = ({
   periodId,
@@ -39,19 +55,19 @@ const SortableGoalColumn = ({
   const { t } = useLanguageStore();
 
   const periodKeyMap = {
-    "pagi": "morning",
-    "siang": "afternoon",
-    "sore": "evening",
-    "malam": "night",
-    "senin": "monday",
-    "selasa": "tuesday",
-    "rabu": "wednesday",
-    "kamis": "thursday",
-    "jumat": "friday",
-    "sabtu": "saturday",
-    "minggu": "sunday"
+    pagi: "morning",
+    siang: "afternoon",
+    sore: "evening",
+    malam: "night",
+    senin: "monday",
+    selasa: "tuesday",
+    rabu: "wednesday",
+    kamis: "thursday",
+    jumat: "friday",
+    sabtu: "saturday",
+    minggu: "sunday",
   };
-  
+
   const mappedKey = periodKeyMap[title.toLowerCase()] || title.toLowerCase();
 
   return (
@@ -65,7 +81,9 @@ const SortableGoalColumn = ({
           {title === "Sore" && <Sunset size={14} className="text-lime-300" />}
           {title === "Malam" && <Moon size={14} className="text-lime-300" />}
           <h2 className="text-[11px] font-black text-lime-300 uppercase tracking-widest">
-            {t(`period.${mappedKey}`) !== `period.${mappedKey}` ? t(`period.${mappedKey}`) : title}
+            {t(`period.${mappedKey}`) !== `period.${mappedKey}`
+              ? t(`period.${mappedKey}`)
+              : title}
           </h2>
         </div>
         <span className="text-[11px] text-gray-600 font-bold px-2 py-0.5 rounded-full bg-white/5">
@@ -142,7 +160,7 @@ const YearlyGrid = ({ selectedYear, goals, onEdit, activeId }) => {
 };
 
 export const GoalList = ({ onEdit }) => {
-  const { t } = useLanguageStore();
+  const { t, language } = useLanguageStore();
   const {
     goals,
     searchQuery,
@@ -150,13 +168,19 @@ export const GoalList = ({ onEdit }) => {
     updateGoalPeriod,
     selectedYear,
     setSelectedYear,
+    selectedWeekStart,
+    shiftSelectedWeek,
+    resetSelectedWeekToCurrent,
+    selectedDailyDate,
+    shiftSelectedDailyDate,
+    resetSelectedDailyToToday,
   } = useGoalStore();
   const setGoals = useGoalStore((state) => state.setGoals);
   const [activeId, setActiveId] = React.useState(null);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { 
-      activationConstraint: { distance: 8 } 
+    useSensor(PointerSensor, {
+      activationConstraint: { distance: 8 },
     }),
     useSensor(TouchSensor, {
       activationConstraint: {
@@ -166,12 +190,21 @@ export const GoalList = ({ onEdit }) => {
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
-    }),
+    })
   );
+
+  const activeWeekInfo = useMemo(
+    () => getIsoWeekInfo(selectedWeekStart),
+    [selectedWeekStart]
+  );
+
+  const isViewingCurrentWeek =
+    selectedWeekStart === getStartOfWeekMondayKey(new Date());
+  const isViewingToday = selectedDailyDate === toDateKey(new Date());
 
   const activeGoal = useMemo(
     () => goals.find((g) => g.id === activeId),
-    [activeId, goals],
+    [activeId, goals]
   );
 
   const columns = useMemo(() => {
@@ -179,28 +212,70 @@ export const GoalList = ({ onEdit }) => {
   }, [selectedTimeframe]);
 
   const filteredGoals = useMemo(() => {
-    return goals.filter((goal) => {
-      const matchesSearch =
-        goal.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        goal.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesTimeframe = goal.timeframe === selectedTimeframe;
-      const matchesYear =
-        selectedTimeframe === "Yearly"
-          ? goal.targetYear === selectedYear
-          : true;
+    const queryLower = searchQuery.toLowerCase();
+    const dailyYear = parseDateKey(selectedDailyDate).getFullYear();
 
-      return matchesSearch && matchesTimeframe && matchesYear;
+    return goals.filter((goal) => {
+      const titleText = (goal.title || "").toLowerCase();
+      const descText = (goal.description || "").toLowerCase();
+      const matchesSearch =
+        titleText.includes(queryLower) || descText.includes(queryLower);
+
+      const matchesTimeframe = goal.timeframe === selectedTimeframe;
+      if (!matchesSearch || !matchesTimeframe) return false;
+
+      if (selectedTimeframe === "Yearly") {
+        return goal.targetYear === selectedYear;
+      }
+      if (selectedTimeframe === "Monthly") {
+        return !goal.targetYear || goal.targetYear === selectedYear;
+      }
+      if (selectedTimeframe === "Weekly") {
+        if (goal.mode === "connected" && goal.targetYear) {
+          return goal.targetYear === activeWeekInfo.year;
+        }
+        return true;
+      }
+      if (selectedTimeframe === "Daily") {
+        if (goal.mode === "connected" && goal.targetYear) {
+          return goal.targetYear === dailyYear;
+        }
+        return true;
+      }
+
+      return true;
     });
-  }, [goals, searchQuery, selectedTimeframe, selectedYear]);
+  }, [
+    goals,
+    searchQuery,
+    selectedTimeframe,
+    selectedYear,
+    activeWeekInfo.year,
+    selectedDailyDate,
+  ]);
+
+  const periodContext = useMemo(
+    () => ({
+      activeWeekKey: activeWeekInfo.key,
+      activeDateKey: selectedDailyDate,
+    }),
+    [activeWeekInfo.key, selectedDailyDate]
+  );
 
   const activeGoals = useMemo(
-    () => filteredGoals.filter((g) => !g.isComplete),
-    [filteredGoals],
+    () =>
+      filteredGoals.filter(
+        (g) => !isGoalCompletedForContext(g, periodContext)
+      ),
+    [filteredGoals, periodContext]
   );
 
   const completedGoals = useMemo(
-    () => filteredGoals.filter((g) => g.isComplete),
-    [filteredGoals],
+    () =>
+      filteredGoals.filter((g) =>
+        isGoalCompletedForContext(g, periodContext)
+      ),
+    [filteredGoals, periodContext]
   );
 
   const handleDragStart = (event) => {
@@ -216,25 +291,23 @@ export const GoalList = ({ onEdit }) => {
 
     if (activeId === overId) return;
 
-    const activeGoal = filteredGoals.find((g) => g.id === activeId);
-    if (!activeGoal) return;
-    const activeContainer = activeGoal.period || UNASSIGNED_PERIOD;
+    const draggedGoal = filteredGoals.find((g) => g.id === activeId);
+    if (!draggedGoal) return;
+    const activeContainer = draggedGoal.period || UNASSIGNED_PERIOD;
 
     const overGoal = filteredGoals.find((g) => g.id === overId);
-    // Target could be a goal (swap) or a column ID (empty drop)
     let overContainer = overGoal
       ? overGoal.period || UNASSIGNED_PERIOD
       : columns.includes(overId)
         ? overId
         : null;
 
-    // Special check for Yearly mode drop target
     if (
       selectedTimeframe === "Yearly" &&
       !overContainer &&
       overId === `year-${selectedYear}`
     ) {
-      overContainer = "Assigned"; // For yearly we just need to move it out of Inbox
+      overContainer = "Assigned";
     }
 
     if (overContainer && activeContainer !== overContainer) {
@@ -261,22 +334,115 @@ export const GoalList = ({ onEdit }) => {
     }
   };
 
-  if (filteredGoals.length === 0 && selectedTimeframe !== "Yearly") {
-    return (
-      <div className="flex flex-col items-center justify-center py-20 text-gray-500 bg-white/5 rounded-3xl border border-dashed border-white/10">
-        <ClipboardList size={64} className="mb-4 opacity-20" />
-        <p className="text-xl font-medium">{t("goal_list.empty_inbox_title")}</p>
-        <p className="text-sm">{t("goal_list.empty_inbox_desc")}</p>
-      </div>
-    );
-  }
+  const renderPeriodToolbar = () => {
+    if (selectedTimeframe === "Yearly" || selectedTimeframe === "Monthly") {
+      return (
+        <div className="flex items-center justify-between gap-4 bg-white/[0.02] border border-white/5 px-6 py-4 rounded-3xl w-max shadow-sm backdrop-blur-xl md:mx-4 lg:mx-8">
+          <h3 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mr-2">
+            {t("goal_list.select_year")}
+          </h3>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSelectedYear(selectedYear - 1)}
+              className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <div className="px-4 py-1.5 rounded-xl bg-lime-300/10 border border-lime-300/20 text-lime-300 font-black text-sm w-20 text-center">
+              {selectedYear}
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedYear(selectedYear + 1)}
+              className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>
+      );
+    }
+
+    if (selectedTimeframe === "Weekly") {
+      return (
+        <div className="flex flex-wrap items-center gap-3 bg-white/[0.02] border border-white/5 px-5 py-3.5 rounded-3xl w-max max-w-full shadow-sm backdrop-blur-xl md:mx-4 lg:mx-8">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => shiftSelectedWeek(-1)}
+              className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <div className="px-4 py-1.5 rounded-xl bg-lime-300/10 border border-lime-300/20 text-lime-300 font-black text-xs whitespace-nowrap">
+              {formatWeekRangeLabel(selectedWeekStart, language)}
+            </div>
+            <button
+              type="button"
+              onClick={() => shiftSelectedWeek(1)}
+              className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          {!isViewingCurrentWeek && (
+            <button
+              type="button"
+              onClick={resetSelectedWeekToCurrent}
+              className="px-3 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-gray-300 transition-colors"
+            >
+              {t("goal_list.this_week")}
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    if (selectedTimeframe === "Daily") {
+      return (
+        <div className="flex flex-wrap items-center gap-3 bg-white/[0.02] border border-white/5 px-5 py-3.5 rounded-3xl w-max max-w-full shadow-sm backdrop-blur-xl md:mx-4 lg:mx-8">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => shiftSelectedDailyDate(-1)}
+              className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
+            >
+              <ChevronLeft size={16} />
+            </button>
+            <div className="px-4 py-1.5 rounded-xl bg-lime-300/10 border border-lime-300/20 text-lime-300 font-black text-xs whitespace-nowrap">
+              {formatDailyDateLabel(selectedDailyDate, language)}
+            </div>
+            <button
+              type="button"
+              onClick={() => shiftSelectedDailyDate(1)}
+              className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
+            >
+              <ChevronRight size={16} />
+            </button>
+          </div>
+          {!isViewingToday && (
+            <button
+              type="button"
+              onClick={resetSelectedDailyToToday}
+              className="px-3 py-1 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-[11px] font-bold text-gray-300 transition-colors"
+            >
+              {t("goal_list.today")}
+            </button>
+          )}
+        </div>
+      );
+    }
+
+    return null;
+  };
 
   const unassignedGoals = activeGoals.filter(
-    (g) => (g.period || UNASSIGNED_PERIOD) === UNASSIGNED_PERIOD,
+    (g) => (g.period || UNASSIGNED_PERIOD) === UNASSIGNED_PERIOD
   );
 
   const assignedYearlyGoals = activeGoals.filter(
-    (g) => g.period !== UNASSIGNED_PERIOD,
+    (g) => g.period !== UNASSIGNED_PERIOD
   );
 
   return (
@@ -289,7 +455,10 @@ export const GoalList = ({ onEdit }) => {
     >
       <div className="flex flex-col lg:flex-row gap-4 pb-8 items-start relative z-10 w-full">
         {/* Inbox Column - Sticky */}
-        <div className="w-full lg:w-[280px] shrink-0 lg:sticky lg:top-32 lg:max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar pr-1">
+        <div
+          data-tour="inbox"
+          className="w-full lg:w-[280px] shrink-0 lg:sticky lg:top-32 lg:max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar pr-1"
+        >
           <SortableGoalColumn
             periodId={UNASSIGNED_PERIOD}
             title="Inbox"
@@ -302,42 +471,28 @@ export const GoalList = ({ onEdit }) => {
 
         {/* Period Columns - Grid */}
         <div className="flex-1 w-full flex flex-col gap-6">
-          {/* Yearly Selector */}
-          {selectedTimeframe === "Yearly" && (
-            <div className="flex items-center justify-between gap-4 bg-white/[0.02] border border-white/5 px-6 py-4 rounded-3xl w-max shadow-sm backdrop-blur-xl">
-              <h3 className="text-[11px] font-black text-gray-500 uppercase tracking-widest mr-4">
-                {t("goal_list.select_year")}
-              </h3>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() => setSelectedYear(selectedYear - 1)}
-                  className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <div className="px-4 py-1.5 rounded-xl bg-lime-300/10 border border-lime-300/20 text-lime-300 font-black text-sm w-20 text-center">
-                  {selectedYear}
-                </div>
-                <button
-                  onClick={() => setSelectedYear(selectedYear + 1)}
-                  className="p-1.5 hover:bg-white/10 rounded-full text-gray-400 hover:text-white transition-all bg-white/5 border border-white/5"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          )}
+          {renderPeriodToolbar()}
 
-          {selectedTimeframe === "Yearly" ? (
-            <YearlyGrid
-              selectedYear={selectedYear}
-              goals={assignedYearlyGoals}
-              onEdit={onEdit}
-              activeId={activeId}
-            />
+          {filteredGoals.length === 0 && selectedTimeframe !== "Yearly" ? (
+            <div className="flex flex-col items-center justify-center py-20 text-gray-500 bg-white/5 rounded-3xl border border-dashed border-white/10 md:mx-4 lg:mx-8">
+              <ClipboardList size={64} className="mb-4 opacity-20" />
+              <p className="text-xl font-medium">
+                {t("goal_list.empty_inbox_title")}
+              </p>
+              <p className="text-sm">{t("goal_list.empty_inbox_desc")}</p>
+            </div>
+          ) : selectedTimeframe === "Yearly" ? (
+            <div className="md:px-4 lg:px-8">
+              <YearlyGrid
+                selectedYear={selectedYear}
+                goals={assignedYearlyGoals}
+                onEdit={onEdit}
+                activeId={activeId}
+              />
+            </div>
           ) : (
             <div
-              className={`grid gap-5 w-full md:px-4 lg:px-8  ${
+              className={`grid gap-5 w-full md:px-4 lg:px-8 ${
                 selectedTimeframe === "Daily"
                   ? "grid-cols-1 md:grid-cols-2"
                   : "grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
@@ -347,7 +502,7 @@ export const GoalList = ({ onEdit }) => {
                 if (colId === UNASSIGNED_PERIOD) return null;
 
                 const columnGoals = activeGoals.filter(
-                  (g) => (g.period || UNASSIGNED_PERIOD) === colId,
+                  (g) => (g.period || UNASSIGNED_PERIOD) === colId
                 );
                 return (
                   <SortableGoalColumn
@@ -366,7 +521,7 @@ export const GoalList = ({ onEdit }) => {
 
           {/* Completed Section Area */}
           {completedGoals.length > 0 && (
-            <div className="mt-12 pt-8 border-t border-white/5">
+            <div className="mt-12 pt-8 border-t border-white/5 md:px-4 lg:px-8">
               <div className="flex items-center gap-3 mb-6 px-1">
                 <div className="p-2 rounded-xl bg-white/5 border border-white/10 text-gray-500">
                   <Trash2 size={16} />

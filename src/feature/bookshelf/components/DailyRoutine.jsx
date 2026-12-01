@@ -1,7 +1,8 @@
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo } from "react";
 import { useRoutineStore } from "../stores/useRoutineStore";
+import { useGoalStore } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
-import { Plus, CheckCircle, Circle, Trash2, CalendarDays, TrendingUp, GripVertical, ChevronLeft, ChevronRight, Edit2, X, Check } from "lucide-react";
+import { Plus, CheckCircle, Circle, Trash2, CalendarDays, TrendingUp, GripVertical, ChevronLeft, ChevronRight, Edit2, X, Check, Link2 } from "lucide-react";
 import { LoadingState } from "./LoadingState";
 import {
   DndContext,
@@ -29,7 +30,12 @@ const formatDate = (date) => {
   return `${y}-${m}-${d}`;
 };
 
-const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine, dateString, updateRoutine }) => {
+const parseDateString = (dateStr) => {
+  const [y, m, d] = dateStr.split("-").map(Number);
+  return new Date(y, m - 1, d);
+};
+
+const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine, dateString, updateRoutine, onJumpToGoal }) => {
   const [isEditing, setIsEditing] = useState(false);
   const [editTitle, setEditTitle] = useState(routine.title);
   
@@ -103,14 +109,27 @@ const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine,
              <button onClick={() => { setIsEditing(false); setEditTitle(routine.title); }} className="text-gray-400 hover:text-white"><X size={16}/></button>
            </div>
         ) : (
-          <span
-            onDoubleClick={() => setIsEditing(true)}
-            className={`font-bold text-sm truncate ${
-              isCompleted ? "text-gray-400 line-through" : "text-white"
-            }`}
-          >
-            {routine.title}
-          </span>
+          <div className="flex flex-col min-w-0">
+            <span
+              onDoubleClick={() => setIsEditing(true)}
+              className={`font-bold text-sm truncate ${
+                isCompleted ? "text-gray-400 line-through" : "text-white"
+              }`}
+            >
+              {routine.title}
+            </span>
+            {routine.linkedGoalTitle && (
+              <button
+                type="button"
+                onClick={() => onJumpToGoal?.(routine)}
+                className="inline-flex items-center gap-1 w-max max-w-full text-[10px] font-bold text-lime-300/80 hover:text-lime-300 transition-colors mt-0.5 truncate"
+                title={routine.linkedGoalTitle}
+              >
+                <Link2 size={10} className="shrink-0" />
+                <span className="truncate">{routine.linkedGoalTitle}</span>
+              </button>
+            )}
+          </div>
         )}
       </div>
 
@@ -138,6 +157,17 @@ const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine,
 
 export const DailyRoutine = () => {
   const { routines, routineLogs, isLoading, addRoutine, deleteRoutine, toggleRoutineStatus, updateRoutine, setRoutines } = useRoutineStore();
+  const setSelectedTimeframe = useGoalStore((state) => state.setSelectedTimeframe);
+  const setSelectedYear = useGoalStore((state) => state.setSelectedYear);
+  const setCurrentView = useGoalStore((state) => state.setCurrentView);
+  const goals = useGoalStore((state) => state.goals);
+
+  const handleJumpToGoal = (routine) => {
+    const linkedGoal = goals.find((g) => g.id === routine.linkedGoalId);
+    if (linkedGoal?.targetYear) setSelectedYear(linkedGoal.targetYear);
+    setSelectedTimeframe("Yearly");
+    setCurrentView("planner");
+  };
   const { t, language } = useLanguageStore();
   const [newRoutine, setNewRoutine] = useState("");
   
@@ -148,16 +178,13 @@ export const DailyRoutine = () => {
   const todayString = formatDate(todayDate);
 
   // Navigation for month calendar
-  const [viewDate, setViewDate] = useState(new Date(todayDate.getFullYear(), todayDate.getMonth(), 1));
+  const [viewDate, setViewDate] = useState(
+    () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
+  );
 
-  // Sync calendar view month with selectedDate when selectedDate changes
-  useEffect(() => {
-    setViewDate(new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1));
-  }, [selectedDate]);
-
-  const parseDateString = (dateStr) => {
-    const [y, m, d] = dateStr.split("-").map(Number);
-    return new Date(y, m - 1, d);
+  const selectDateAndSyncMonth = (nextDate) => {
+    setSelectedDate(nextDate);
+    setViewDate(new Date(nextDate.getFullYear(), nextDate.getMonth(), 1));
   };
 
   const isSameDay = (d1, d2) => {
@@ -174,23 +201,19 @@ export const DailyRoutine = () => {
   const isSelectedYesterday = isSameDay(selectedDate, yesterdayDate);
 
   const prevDay = () => {
-    setSelectedDate((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() - 1);
-      return d;
-    });
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() - 1);
+    selectDateAndSyncMonth(d);
   };
 
   const nextDay = () => {
-    setSelectedDate((prev) => {
-      const d = new Date(prev);
-      d.setDate(d.getDate() + 1);
-      return d;
-    });
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() + 1);
+    selectDateAndSyncMonth(d);
   };
 
   const goToToday = () => {
-    setSelectedDate(new Date());
+    selectDateAndSyncMonth(new Date());
   };
 
   const sensors = useSensors(
@@ -236,7 +259,10 @@ export const DailyRoutine = () => {
 
   const getDayStats = (dateStr) => {
     if (routines.length === 0) return { percent: 0, completed: 0, total: 0 };
-    const completed = routineLogs.filter((log) => log.date === dateStr).length;
+    const routineIds = new Set(routines.map((r) => r.id));
+    const completed = routineLogs.filter(
+      (log) => log.date === dateStr && routineIds.has(log.routineId)
+    ).length;
     const total = routines.length;
     return {
       percent: Math.round((completed / total) * 100),
@@ -259,19 +285,24 @@ export const DailyRoutine = () => {
 
   // Calculate individual routine stats for the currently viewed month
   const routineMonthlyStats = useMemo(() => {
-    return routines.map(routine => {
-      const completedDays = routineLogs.filter(log => {
+    const year = viewDate.getFullYear();
+    const month = viewDate.getMonth();
+    const totalDays = new Date(year, month + 1, 0).getDate();
+
+    const mapped = routines.map((routine) => {
+      const completedDays = routineLogs.filter((log) => {
         if (log.routineId !== routine.id) return false;
         const logDate = parseDateString(log.date);
-        return logDate.getFullYear() === currentYear && logDate.getMonth() === currentMonth;
+        return logDate.getFullYear() === year && logDate.getMonth() === month;
       }).length;
-      
-      const percent = daysInMonth > 0 ? Math.round((completedDays / daysInMonth) * 100) : 0;
-      
+
+      const percent =
+        totalDays > 0 ? Math.round((completedDays / totalDays) * 100) : 0;
+
       // Dynamic colors based on consistency level
       let barColor = "bg-lime-500/20";
       let textColor = "text-gray-500 font-bold";
-      
+
       if (percent === 100) {
         barColor = "bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.5)]";
         textColor = "text-lime-300 font-black";
@@ -288,16 +319,18 @@ export const DailyRoutine = () => {
         barColor = "bg-white/10";
         textColor = "text-gray-500 font-medium";
       }
-      
+
       return {
         ...routine,
         completedDays,
         percent,
         barColor,
-        textColor
+        textColor,
       };
-    }).sort((a, b) => b.percent - a.percent); // Sort by highest completion
-  }, [routines, routineLogs, currentYear, currentMonth, daysInMonth]);
+    });
+
+    return [...mapped].sort((a, b) => b.percent - a.percent);
+  }, [routines, routineLogs, viewDate]);
 
   if (isLoading) {
     return <LoadingState message="Menyiapkan Rutinitas" />;
@@ -373,6 +406,7 @@ export const DailyRoutine = () => {
                         deleteRoutine={deleteRoutine}
                         dateString={selectedDateString}
                         updateRoutine={updateRoutine}
+                        onJumpToGoal={handleJumpToGoal}
                       />
                     );
                   })}
@@ -458,7 +492,7 @@ export const DailyRoutine = () => {
                 return (
                   <button
                     key={dateStr}
-                    onClick={() => setSelectedDate(parseDateString(dateStr))}
+                    onClick={() => selectDateAndSyncMonth(parseDateString(dateStr))}
                     className="relative group aspect-square flex items-center justify-center w-full h-full p-0 bg-transparent border-0"
                   >
                     <div

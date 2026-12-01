@@ -231,7 +231,10 @@ html.light .group:hover .group-hover\:text-lime-400 {
   color: #3f6212 !important;
 }
 
+html.light .bg-lime-300\/5,
 html.light .bg-lime-300\/10,
+html.light .bg-lime-300\/15,
+html.light .bg-lime-500\/5,
 html.light .bg-lime-500\/10 {
   background-color: rgba(132, 204, 22, 0.14) !important;
 }
@@ -241,7 +244,9 @@ html.light .bg-lime-500\/20 {
   background-color: rgba(132, 204, 22, 0.22) !important;
 }
 
+html.light .border-lime-300\/15,
 html.light .border-lime-300\/20,
+html.light .border-lime-300\/25,
 html.light .border-lime-300\/30,
 html.light .border-lime-300\/40,
 html.light .border-lime-500\/20,

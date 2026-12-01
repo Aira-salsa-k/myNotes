@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   ChevronRight,
   ChevronLeft,
@@ -17,19 +17,67 @@ import { useAuthStore } from "../../auth/stores/useAuthStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
 import { GridPattern } from "../../../components/ui/grid-pattern";
 import { cn } from "../../../lib/utils";
+import {
+  getIsoWeekInfo,
+  isGoalCompletedForContext,
+  parseDateKey,
+} from "../utils/goalPeriodUtils";
 
 export const Sidebar = () => {
   const {
+    goals,
     isSidebarOpen,
     setSidebarOpen,
     selectedTimeframe,
     setSelectedTimeframe,
+    selectedYear,
+    selectedWeekStart,
+    selectedDailyDate,
     currentView,
     setCurrentView,
   } = useGoalStore();
   const { user, isAdmin, logout } = useAuthStore();
   const { t } = useLanguageStore();
   const [isGoalsExpanded, setIsGoalsExpanded] = useState(true);
+
+  const sidebarStats = useMemo(() => {
+    const activeWeekInfo = getIsoWeekInfo(selectedWeekStart);
+    const dailyYear = parseDateKey(selectedDailyDate).getFullYear();
+
+    const timeframeGoals = goals.filter((g) => {
+      if (g.timeframe !== selectedTimeframe) return false;
+      if (selectedTimeframe === "Yearly") return g.targetYear === selectedYear;
+      if (selectedTimeframe === "Monthly") {
+        return !g.targetYear || g.targetYear === selectedYear;
+      }
+      if (selectedTimeframe === "Weekly" && g.mode === "connected" && g.targetYear) {
+        return g.targetYear === activeWeekInfo.year;
+      }
+      if (selectedTimeframe === "Daily" && g.mode === "connected" && g.targetYear) {
+        return g.targetYear === dailyYear;
+      }
+      return true;
+    });
+
+    const completedCount = timeframeGoals.filter((g) =>
+      isGoalCompletedForContext(g, {
+        activeWeekKey: activeWeekInfo.key,
+        activeDateKey: selectedDailyDate,
+      })
+    ).length;
+
+    const totalCount = timeframeGoals.length;
+    const percentage =
+      totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+    return { completedCount, totalCount, percentage };
+  }, [
+    goals,
+    selectedTimeframe,
+    selectedYear,
+    selectedWeekStart,
+    selectedDailyDate,
+  ]);
 
   const handleMenuClick = (action) => {
     action();
@@ -175,44 +223,29 @@ export const Sidebar = () => {
             </nav>
 
           {/* Dynamic Statistics */}
-          {(() => {
-            const timeframeGoals = useGoalStore
-              .getState()
-              .goals.filter((g) => g.timeframe === selectedTimeframe);
-            const completedCount = timeframeGoals.filter(
-              (g) => g.isComplete,
-            ).length;
-            const totalCount = timeframeGoals.length;
-            const percentage =
-              totalCount > 0
-                ? Math.round((completedCount / totalCount) * 100)
-                : 0;
-
-            return (
-              <div className="mt-auto p-5 rounded-3xl bg-gradient-to-br from-teal-500/10 to-transparent border border-white/5">
-                <p className="text-[10px] text-gray-500 font-medium">
-                  {t("sidebar.stats")} {selectedTimeframe.toUpperCase()}
-                </p>
-                <div className="mt-2 flex items-baseline gap-2">
-                  <span className="text-2xl font-bold text-white">
-                    {percentage}%
-                  </span>
-                  <span className="text-xs text-lime-300 font-bold whitespace-nowrap">
-                    {t("sidebar.goal_reached")}
-                  </span>
-                </div>
-                <div className="mt-3 w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
-                  <div
-                    className="h-full bg-lime-300 transition-all duration-1000 ease-out"
-                    style={{ width: `${percentage}%` }}
-                  />
-                </div>
-                <p className="text-[9px] text-gray-600 mt-2 font-medium">
-                  {completedCount} {t("sidebar.of")} {totalCount} {t("sidebar.completed")}
-                </p>
-              </div>
-            );
-          })()}
+          <div className="mt-auto p-5 rounded-3xl bg-gradient-to-br from-teal-500/10 to-transparent border border-white/5">
+            <p className="text-[10px] text-gray-500 font-medium">
+              {t("sidebar.stats")} {selectedTimeframe.toUpperCase()}
+            </p>
+            <div className="mt-2 flex items-baseline gap-2">
+              <span className="text-2xl font-bold text-white">
+                {sidebarStats.percentage}%
+              </span>
+              <span className="text-xs text-lime-300 font-bold whitespace-nowrap">
+                {t("sidebar.goal_reached")}
+              </span>
+            </div>
+            <div className="mt-3 w-full h-1.5 bg-white/5 rounded-full overflow-hidden">
+              <div
+                className="h-full bg-lime-300 transition-all duration-1000 ease-out"
+                style={{ width: `${sidebarStats.percentage}%` }}
+              />
+            </div>
+            <p className="text-[9px] text-gray-600 mt-2 font-medium">
+              {sidebarStats.completedCount} {t("sidebar.of")}{" "}
+              {sidebarStats.totalCount} {t("sidebar.completed")}
+            </p>
+          </div>
           </div>
 
           {/* Footer - Fixed */}
