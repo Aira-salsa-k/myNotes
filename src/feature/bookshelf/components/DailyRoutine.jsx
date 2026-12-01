@@ -498,7 +498,7 @@ export const DailyRoutine = () => {
                     <div
                       className={`w-full h-full rounded-lg border flex items-center justify-center text-xs font-bold transition-all ${bgClass} ${
                         isCellSelected
-                          ? "ring-2 ring-lime-300 ring-offset-2 ring-offset-[#0b0b0b] scale-105"
+                          ? "ring-2 ring-lime-300 ring-offset-2 ring-offset-[#141416] scale-105"
                           : ""
                       } ${isCellToday && !isCellSelected ? "border-white/40" : ""}`}
                     >

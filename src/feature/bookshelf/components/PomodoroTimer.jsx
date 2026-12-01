@@ -139,7 +139,7 @@ export const PomodoroTimer = () => {
   };
 
   return (
-    <div className="fixed bottom-8 right-8 z-[100] w-80 bg-[#121212] border border-white/10 rounded-3xl p-5 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-xl">
+    <div className="fixed bottom-8 right-8 z-[100] w-80 bg-[#1c1c1f] border border-white/10 rounded-3xl p-5 shadow-[0_0_50px_rgba(0,0,0,0.8)] backdrop-blur-xl">
       <div className="absolute inset-0 bg-gradient-to-tr from-lime-500/5 to-transparent rounded-3xl pointer-events-none" />
 
       <div className="relative z-10 flex flex-col">

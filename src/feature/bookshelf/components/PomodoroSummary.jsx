@@ -438,7 +438,7 @@ export const PomodoroSummary = () => {
       {/* Edit Time Modal */}
       {editingTask && (
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
-          <div className="bg-[#121212] border border-white/10 rounded-[2.5rem] w-full max-w-sm p-8 shadow-2xl animate-in zoom-in-95 duration-300">
+          <div className="bg-[#1c1c1f] border border-white/10 rounded-[2.5rem] w-full max-w-sm p-8 shadow-2xl animate-in zoom-in-95 duration-300">
             <div className="flex items-center justify-between mb-8">
               <h3 className="text-xl font-black text-white flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-lime-300/10 text-lime-300 flex items-center justify-center">
@@ -532,7 +532,7 @@ export const PomodoroSummary = () => {
         <div className="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-300">
           <form
             onSubmit={handleSaveAddSession}
-            className="bg-[#121212] border border-white/10 rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl animate-in zoom-in-95 duration-300"
+            className="bg-[#1c1c1f] border border-white/10 rounded-[2.5rem] w-full max-w-md p-8 shadow-2xl animate-in zoom-in-95 duration-300"
           >
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-black text-white flex items-center gap-3">
@@ -589,7 +589,7 @@ export const PomodoroSummary = () => {
                     style={{ colorScheme: theme }}
                   >
                     {goals.map((g) => (
-                      <option key={g.id} value={g.id} className="bg-[#121212] text-white">
+                      <option key={g.id} value={g.id} className="bg-[#1c1c1f] text-white">
                         [{g.category || "Uncategorized"}] {g.title}
                       </option>
                     ))}

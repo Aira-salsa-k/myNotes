@@ -42,7 +42,7 @@ function App() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#0b0b0b] flex items-center justify-center text-lime-300">
+      <div className="min-h-screen bg-[#141416] flex items-center justify-center text-lime-300">
         <LoadingState message={t("app.loading")} />
       </div>
     );

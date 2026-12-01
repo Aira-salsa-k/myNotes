@@ -39,7 +39,7 @@ export const LandingPage = ({ onLogin, onRegister }) => {
   const { nav, hero, preview, cta } = content;
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b] text-white relative overflow-x-clip selection:bg-lime-500/30">
+    <div className="min-h-screen bg-[#141416] text-white relative overflow-x-clip selection:bg-lime-500/30">
       <div className="absolute inset-x-0 top-0 h-[700px] pointer-events-none overflow-hidden">
         <GridPattern
           width={60}
@@ -51,7 +51,7 @@ export const LandingPage = ({ onLogin, onRegister }) => {
         <div className="absolute top-1/3 right-0 translate-x-1/2 w-[250px] h-[250px] bg-lime-300 opacity-10 blur-[80px] rounded-full" />
       </div>
 
-      <header className="sticky top-0 z-40 bg-[#0b0b0b]/60 backdrop-blur-xl border-b border-white/5">
+      <header className="sticky top-0 z-40 bg-[#141416]/60 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-6xl mx-auto px-5 py-4 flex items-center justify-between gap-3">
           <a href="#top" className="flex items-center gap-2 min-w-0">
             <img className="h-9" src="/web-app-manifest-512x512.png" alt="" />

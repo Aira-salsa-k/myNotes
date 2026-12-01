@@ -48,7 +48,7 @@ export default function GoalPlannerFeature() {
 
   return (
     <div
-      className="bg-[#0b0b0b] min-h-screen text-white relative overflow-x-hidden selection:bg-lime-500/30 selection:text-lime-200"
+      className="bg-[#141416] min-h-screen text-white relative overflow-x-hidden selection:bg-lime-500/30 selection:text-lime-200"
       onClick={() => isSidebarOpen && setSidebarOpen(false)}
     >
       <Sidebar />
@@ -78,7 +78,7 @@ export default function GoalPlannerFeature() {
       </div>
       {/* Header */}
       <header
-        className={`sticky top-0 z-40 bg-[#0b0b0b]/60 backdrop-blur-xl border-b border-white/5 transition-all duration-500 ease-in-out w-full overflow-hidden ${isSidebarOpen ? "lg:pl-80 pl-0" : "pl-0"}`}
+        className={`sticky top-0 z-40 bg-[#141416]/60 backdrop-blur-xl border-b border-white/5 transition-all duration-500 ease-in-out w-full overflow-hidden ${isSidebarOpen ? "lg:pl-80 pl-0" : "pl-0"}`}
       >
         <div className="max-w-[1600px] mx-auto px-6 py-6 font-bold relative z-10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 md:gap-4">

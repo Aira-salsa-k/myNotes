@@ -93,7 +93,7 @@ export const OnboardingTour = ({ onClose }) => {
 
       <div
         ref={cardRef}
-        className="fixed w-[min(340px,calc(100vw-28px))] bg-[#121212] border border-white/10 rounded-3xl p-5 shadow-2xl transition-all duration-300"
+        className="fixed w-[min(340px,calc(100vw-28px))] bg-[#1c1c1f] border border-white/10 rounded-3xl p-5 shadow-2xl transition-all duration-300"
         style={layout ? layout.card : { visibility: "hidden" }}
       >
         <span className="text-[10px] font-black text-lime-300 uppercase tracking-widest">

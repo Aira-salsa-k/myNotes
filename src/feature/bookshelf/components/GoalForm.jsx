@@ -300,7 +300,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-[#0f0f0f] border border-white/10 rounded-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+      className="bg-[#1a1a1d] border border-white/10 rounded-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
     >
       {/* Fixed Header */}
       <div className="px-6 pt-5 pb-4 border-b border-white/5 shrink-0 space-y-4">

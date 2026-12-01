@@ -3,7 +3,7 @@ import { Target } from "lucide-react";
 
 export const LoadingState = ({ message = "loading", fullScreen = false }) => {
   return (
-    <div className={`w-full flex flex-col items-center justify-center py-20 gap-4 ${fullScreen ? "fixed inset-0 z-[100] bg-[#0b0b0b]/80 backdrop-blur-sm" : ""}`}>
+    <div className={`w-full flex flex-col items-center justify-center py-20 gap-4 ${fullScreen ? "fixed inset-0 z-[100] bg-[#141416]/80 backdrop-blur-sm" : ""}`}>
       <div className="relative">
         {/* Outer Ring Animation */}
         <div className="absolute inset-0 rounded-full border-2 border-lime-300/20 animate-[ping_2s_infinite]"></div>

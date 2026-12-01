@@ -101,7 +101,7 @@ export const Sidebar = () => {
       }`}
     >
       <div
-        className={`absolute top-0 w-full h-full bg-[#0b0b0b] flex flex-col transition-all duration-500 ease-in-out overflow-hidden shadow-2xl ${
+        className={`absolute top-0 w-full h-full bg-[#141416] flex flex-col transition-all duration-500 ease-in-out overflow-hidden shadow-2xl ${
           isSidebarOpen
             ? "opacity-100 translate-x-0"
             : "opacity-0 translate-x-full lg:-translate-x-full pointer-events-none"

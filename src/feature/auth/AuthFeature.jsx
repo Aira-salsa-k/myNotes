@@ -67,7 +67,7 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
   };
 
   return (
-    <div className="min-h-screen bg-[#0b0b0b] flex flex-col items-center justify-center p-4 relative overflow-hidden">
+    <div className="min-h-screen bg-[#141416] flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {isLoading && <LoadingState fullScreen message="Memproses Autentikasi" />}
       {onBack && (
         <button
@@ -146,7 +146,7 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full bg-[#0f0f0f] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-lime-500/50 transition-all font-sans"
+                  className="w-full bg-[#1a1a1d] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-white focus:outline-none focus:border-lime-500/50 transition-all font-sans"
                   placeholder="anda@email.com"
                 />
               </div>
@@ -166,7 +166,7 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className="w-full bg-[#0f0f0f] border border-white/5 rounded-xl pl-11 pr-12 py-3 text-sm text-white focus:outline-none focus:border-lime-500/50 transition-all font-sans"
+                    className="w-full bg-[#1a1a1d] border border-white/5 rounded-xl pl-11 pr-12 py-3 text-sm text-white focus:outline-none focus:border-lime-500/50 transition-all font-sans"
                     placeholder="••••••••"
                   />
                   <button

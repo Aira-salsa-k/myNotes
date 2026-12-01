@@ -72,7 +72,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative mt-20 border-t border-white/5 bg-[#0b0b0b]/80 backdrop-blur-md overflow-hidden">
+    <footer className="relative mt-20 border-t border-white/5 bg-[#141416]/80 backdrop-blur-md overflow-hidden">
       {/* Background patterns */}
       <GridPattern
         width={67}
