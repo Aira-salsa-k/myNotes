@@ -6,6 +6,7 @@ import {
   requestNotificationPermission,
   showNotification,
 } from "../utils/reminder";
+import { CustomDatePicker, CustomTimePicker } from "./DateTimePickers";
 
 const TEXT = {
   id: {
@@ -16,7 +17,7 @@ const TEXT = {
     time: "Jam",
     weekend: "Setiap Sabtu dan Minggu.",
     monthEnd: "Setiap tanggal terakhir di bulan.",
-    note: "Notifikasi hanya muncul saat aplikasi sedang terbuka.",
+    note: "Notifikasi muncul saat aplikasi terbuka: sebagai notifikasi sistem (jika diizinkan) dan di ikon lonceng.",
     denied: "Izin notifikasi diblokir. Aktifkan lewat pengaturan situs di browser.",
     default: "Izin notifikasi belum diberikan.",
     allow: "Izinkan",
@@ -33,7 +34,7 @@ const TEXT = {
     time: "Time",
     weekend: "Every Saturday and Sunday.",
     monthEnd: "Every last day of the month.",
-    note: "Notifications only appear while the app is open.",
+    note: "Notifications appear while the app is open: as a system notification (if allowed) and in the bell icon.",
     denied: "Notifications are blocked. Enable them in your browser's site settings.",
     default: "Notification permission has not been granted.",
     allow: "Allow",
@@ -46,9 +47,6 @@ const TEXT = {
 
 // Senin lebih dulu, nilai mengikuti Date.getDay()
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
-
-const INPUT_CLASS =
-  "w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs text-white outline-none focus:border-lime-500/50 [color-scheme:dark]";
 
 const chipClass = (active) =>
   `px-3 py-2 rounded-lg border transition-all text-[12px] font-bold ${
@@ -80,7 +78,10 @@ export const ReminderFields = ({ value, onChange }) => {
     }
   };
 
-  const update = (changes) => onChange({ ...value, ...changes });
+  // setAt marks when the schedule last changed, so occurrences before it
+  // are not reported as "missed" in the notification inbox
+  const update = (changes) =>
+    onChange({ ...value, ...changes, setAt: new Date().toISOString() });
   const askPermission = async () => setPermission(await requestNotificationPermission());
 
   const toggleDay = (day) => {
@@ -121,17 +122,17 @@ export const ReminderFields = ({ value, onChange }) => {
           </div>
 
           {value.type === "date" && (
-            <label className="flex flex-col gap-1 text-[10px] font-bold text-gray-400 uppercase">
-              {text.date}
-              <input
-                type="date"
-                required
-                min={toLocalDateString()}
+            <div className="flex flex-col gap-1.5">
+              <span className="text-[10px] font-bold text-gray-400 uppercase">
+                {text.date}
+              </span>
+              <CustomDatePicker
                 value={value.date}
-                onChange={(e) => update({ date: e.target.value })}
-                className={INPUT_CLASS}
+                minDate={toLocalDateString()}
+                language={language}
+                onChange={(nextDate) => update({ date: nextDate })}
               />
-            </label>
+            </div>
           )}
 
           {value.type === "days" && (
@@ -153,16 +154,16 @@ export const ReminderFields = ({ value, onChange }) => {
             <p className="text-xs text-gray-400">{text[value.type]}</p>
           )}
 
-          <label className="flex flex-col gap-1 text-[10px] font-bold text-gray-400 uppercase">
-            {text.time}
-            <input
-              type="time"
-              required
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[10px] font-bold text-gray-400 uppercase">
+              {text.time}
+            </span>
+            <CustomTimePicker
               value={value.time}
-              onChange={(e) => update({ time: e.target.value })}
-              className={INPUT_CLASS}
+              language={language}
+              onChange={(nextTime) => update({ time: nextTime })}
             />
-          </label>
+          </div>
 
           {permission !== "granted" && (
             <p className="text-[11px] text-amber-300">

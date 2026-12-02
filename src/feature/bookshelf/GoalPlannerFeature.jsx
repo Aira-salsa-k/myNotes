@@ -17,6 +17,10 @@ import { FeedbackInbox } from "./components/FeedbackInbox";
 import { useAuthStore } from "../auth/stores/useAuthStore";
 import { GridPattern } from "../../components/ui/grid-pattern";
 import { LoadingState } from "./components/LoadingState";
+import {
+  NotificationCenter,
+  NotificationToasts,
+} from "./components/NotificationCenter";
 import { Footer } from "../../components/ui/footer";
 import { cn } from "../../lib/utils";
 
@@ -91,6 +95,9 @@ export default function GoalPlannerFeature() {
             )}
 
             <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+                {/* In-app notification center (bell) */}
+                <NotificationCenter onOpenGoal={handleEdit} />
+
                 <button
                   type="button"
                   data-tour="help"
@@ -201,13 +208,16 @@ export default function GoalPlannerFeature() {
       <Footer />
 
       {/* Modal Overlay */}
+      {/* In-app reminder pop-ups (version 2 of notifications) */}
+      <NotificationToasts onOpenGoal={handleEdit} />
+
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
           <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={closeModal}
           />
-          <div className="relative w-full max-w-xl z-10">
+          <div className="relative w-full max-w-md z-10">
             <GoalForm
               key={editingGoal?.id || "new-goal"}
               editData={editingGoal}

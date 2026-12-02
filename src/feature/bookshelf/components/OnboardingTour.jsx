@@ -2,6 +2,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useGoalStore } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
 import { TOUR_STEPS } from "./tourSteps";
+import {
+  GoalDemoWidget,
+  PomodoroDemoWidget,
+  RoutineDemoWidget,
+} from "./TourDemos";
 
 const SIDEBAR_TARGETS = ["timeframes", "pomodoro", "routine"];
 const GAP = 14;
@@ -93,24 +98,54 @@ export const OnboardingTour = ({ onClose }) => {
 
       <div
         ref={cardRef}
-        className="fixed w-[min(340px,calc(100vw-28px))] bg-[#1c1c1f] border border-white/10 rounded-3xl p-5 shadow-2xl transition-all duration-300"
+        className="fixed w-[min(430px,calc(100vw-28px))] max-h-[calc(100vh-28px)] overflow-y-auto custom-scrollbar bg-[#1c1c1f] border border-white/10 rounded-3xl p-6 shadow-2xl transition-all duration-300"
         style={layout ? layout.card : { visibility: "hidden" }}
       >
-        <span className="text-[10px] font-black text-lime-300 uppercase tracking-widest">
-          {index + 1} / {TOUR_STEPS.length}
-        </span>
-        <h3 className="mt-1 text-base font-black text-white">{text.title}</h3>
-        <p className="mt-2 text-xs leading-relaxed text-gray-400">{text.body}</p>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <span className="text-[11px] font-black text-lime-300 uppercase tracking-widest tabular-nums">
+            {index + 1} / {TOUR_STEPS.length}
+          </span>
+          <div className="flex-1 h-1 rounded-full bg-white/10 overflow-hidden max-w-[140px]">
+            <div
+              className="h-full rounded-full bg-lime-300 transition-all duration-300"
+              style={{ width: `${((index + 1) / TOUR_STEPS.length) * 100}%` }}
+            />
+          </div>
+        </div>
 
-        <div className="mt-5 flex items-center gap-2">
+        <h3 className="text-lg font-black text-white tracking-tight leading-snug">
+          {text.title}
+        </h3>
+
+        <div className="mt-3 space-y-2.5 text-[13px] sm:text-sm leading-relaxed text-gray-300">
+          {(text.paragraphs || [text.body]).map((paragraph, idx) => (
+            <p key={idx}>{paragraph}</p>
+          ))}
+        </div>
+
+        {step.demo === "goal" && <GoalDemoWidget language={language} />}
+        {step.demo === "pomodoro" && <PomodoroDemoWidget language={language} />}
+        {step.demo === "routine" && (
+          <RoutineDemoWidget key={language} language={language} />
+        )}
+
+        <div className="mt-6 pt-4 border-t border-white/5 flex items-center gap-2">
           {!isLast && (
-            <button type="button" onClick={() => onClose(false)} className="text-xs font-bold text-gray-500 hover:text-white">
+            <button
+              type="button"
+              onClick={() => onClose(false)}
+              className="text-xs font-bold text-gray-500 hover:text-white transition-colors cursor-pointer"
+            >
               {isEn ? "Skip" : "Lewati"}
             </button>
           )}
           <div className="flex-1" />
           {index > 0 && (
-            <button type="button" onClick={() => setIndex(index - 1)} className="px-4 py-2 rounded-xl text-xs font-bold text-white bg-white/5 hover:bg-white/10">
+            <button
+              type="button"
+              onClick={() => setIndex(index - 1)}
+              className="px-4 py-2.5 rounded-xl text-xs font-bold text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors cursor-pointer"
+            >
               {isEn ? "Back" : "Kembali"}
             </button>
           )}
@@ -118,7 +153,7 @@ export const OnboardingTour = ({ onClose }) => {
             type="button"
             autoFocus
             onClick={() => (isLast ? onClose(true) : setIndex(index + 1))}
-            className="px-4 py-2 rounded-xl text-xs font-bold text-black bg-lime-300 hover:bg-lime-400"
+            className="px-5 py-2.5 rounded-xl text-xs font-black text-black bg-lime-300 hover:bg-lime-400 transition-colors cursor-pointer"
           >
             {isLast ? (isEn ? "Start" : "Mulai") : isEn ? "Next" : "Lanjut"}
           </button>

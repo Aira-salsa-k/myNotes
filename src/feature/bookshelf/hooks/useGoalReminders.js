@@ -1,53 +1,96 @@
 import { useEffect } from "react";
 import { useGoalStore } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
+import { useNotificationStore } from "../stores/useNotificationStore";
+import { auth } from "../../../lib/firebase";
 import { toLocalDateString } from "../stores/pomodoro/pomodoroUtils";
 import {
+  getLastReminderAt,
   isNotificationSupported,
-  isReminderDue,
+  occurrenceKey,
   showNotification,
 } from "../utils/reminder";
 
-const SENT_KEY = "goalRemindersSent";
+// Two independent delivery trackers ({ [goalId]: "YYYY-MM-DD HH:MM" }):
+//  - SYSTEM: browser/OS notification already shown for that occurrence
+//  - INBOX:  occurrence already recorded in the in-app notification center
+// Keeping them separate means a reminder that already popped up as a system
+// notification (e.g. before the bell existed) still lands in the inbox.
+const SYSTEM_SENT_KEY = "goalRemindersSent";
+const INBOX_SENT_KEY = "goalRemindersInbox";
 const CHECK_INTERVAL_MS = 30 * 1000;
+// Delivered later than this after its time => labelled "missed" in the inbox
+const LATE_AFTER_MS = 5 * 60 * 1000;
 
-const readSent = () => {
+const readMap = (key) => {
   try {
-    return JSON.parse(localStorage.getItem(SENT_KEY)) || {};
+    return JSON.parse(localStorage.getItem(key)) || {};
   } catch {
     return {};
   }
 };
 
-const writeSent = (sent) => {
+const writeMap = (key, map) => {
   try {
-    localStorage.setItem(SENT_KEY, JSON.stringify(sent));
+    localStorage.setItem(key, JSON.stringify(map));
   } catch {
     // tanpa localStorage, pengingat bisa muncul ulang
   }
 };
 
 const checkReminders = () => {
-  if (!isNotificationSupported() || Notification.permission !== "granted") return;
-
   const now = new Date();
   const today = toLocalDateString(now);
   const { language } = useLanguageStore.getState();
+  const uid = auth.currentUser?.uid;
 
   useGoalStore.getState().goals.forEach(async (goal) => {
-    if (goal.isComplete || !isReminderDue(goal.reminder, now)) return;
+    if (goal.isComplete) return;
 
-    // Satu kali per goal per hari; mengubah jam membuat pengingat aktif lagi
-    const stamp = `${today} ${goal.reminder.time}`;
-    const sent = readSent();
-    if (sent[goal.id] === stamp) return;
-    writeSent({ ...sent, [goal.id]: stamp });
+    // Latest occurrence that should already have fired (today or a past
+    // day the app was closed), ignoring times before the reminder was set
+    const occurredAt = getLastReminderAt(
+      goal.reminder,
+      now,
+      goal.reminder?.setAt || goal.createdAt
+    );
+    if (!occurredAt) return;
+    const key = occurrenceKey(occurredAt);
+
+    const body =
+      goal.description ||
+      (language === "en"
+        ? "Time to work on your goal."
+        : "Saatnya kerjakan target kamu.");
+
+    // 1) In-app inbox (always, even if OS notifications are blocked)
+    const inboxSent = readMap(INBOX_SENT_KEY);
+    if (inboxSent[goal.id] !== key) {
+      writeMap(INBOX_SENT_KEY, { ...inboxSent, [goal.id]: key });
+      const missed = now - occurredAt > LATE_AFTER_MS;
+      useNotificationStore.getState().push({
+        uid,
+        goalId: goal.id,
+        title: goal.title,
+        body,
+        scheduledAt: occurredAt.toISOString(),
+        missed,
+      });
+    }
+
+    // 2) System notification: only for today's occurrence (a stale pop-up
+    //    for a past day would be confusing) and only with permission
+    if (toLocalDateString(occurredAt) !== today) return;
+    if (!isNotificationSupported() || Notification.permission !== "granted") {
+      return;
+    }
+    const systemSent = readMap(SYSTEM_SENT_KEY);
+    if (systemSent[goal.id] === key) return;
+    writeMap(SYSTEM_SENT_KEY, { ...systemSent, [goal.id]: key });
 
     try {
       await showNotification(goal.title, {
-        body:
-          goal.description ||
-          (language === "en" ? "Time to work on your goal." : "Saatnya kerjakan target kamu."),
+        body,
         icon: "/favicon/web-app-manifest-512x512.png",
         tag: `goal-${goal.id}`,
         renotify: true,
@@ -55,9 +98,9 @@ const checkReminders = () => {
       });
     } catch (error) {
       console.error("Error showing goal reminder:", error);
-      const latest = readSent();
+      const latest = readMap(SYSTEM_SENT_KEY);
       delete latest[goal.id];
-      writeSent(latest);
+      writeMap(SYSTEM_SENT_KEY, latest);
     }
   });
 };
