@@ -48,7 +48,7 @@ const checkReminders = () => {
         body:
           goal.description ||
           (language === "en" ? "Time to work on your goal." : "Saatnya kerjakan target kamu."),
-        icon: "/web-app-manifest-512x512.png",
+        icon: "/favicon/web-app-manifest-512x512.png",
         tag: `goal-${goal.id}`,
         renotify: true,
         requireInteraction: true, // tetap tampil sampai ditutup (jika didukung OS)

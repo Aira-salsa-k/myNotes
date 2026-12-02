@@ -43,7 +43,7 @@ export const PomodoroTimer = () => {
     adjustTotalTime,
     sessions,
   } = usePomodoroStore();
-  const goals = useGoalStore((state) => state.goals);
+  const deletedGoalIds = useGoalStore((state) => state.deletedGoalIds);
   const isGoalsLoading = useGoalStore((state) => state.isGoalsLoading);
   const { t, language } = useLanguageStore();
 
@@ -56,8 +56,9 @@ export const PomodoroTimer = () => {
   const [durationError, setDurationError] = useState(false);
 
   const isGoalExisting = useMemo(
-    () => Boolean(activeGoal && goals.some((goal) => goal.id === activeGoal.id)),
-    [activeGoal, goals]
+    // Completed goals stay valid; only deleted ones end the session
+    () => Boolean(activeGoal && !deletedGoalIds.has(activeGoal.id)),
+    [activeGoal, deletedGoalIds]
   );
 
   useEffect(() => {

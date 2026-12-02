@@ -9,6 +9,7 @@ import {
   where,
   serverTimestamp,
   writeBatch,
+  getDocs,
 } from "firebase/firestore";
 import { db, auth } from "../../../../lib/firebase";
 import { usePomodoroStore } from "../usePomodoroStore";
@@ -90,18 +91,30 @@ export const createCategorySlice = (set, get) => ({
       await updateDoc(catRef, updatedCategory);
 
       if (oldName && newName && oldName !== newName) {
-        const affectedGoals = get().goals.filter(
-          (g) => g.category === oldName
+        const renameIn = (list) =>
+          list.map((g) =>
+            g.category === oldName ? { ...g, category: newName } : g
+          );
+        set((state) => ({
+          goals: renameIn(state.goals),
+          archivedGoals: renameIn(state.archivedGoals),
+          completedChainGoals: renameIn(state.completedChainGoals),
+        }));
+
+        // Query the server so completed/archived goals that are not loaded
+        // locally are renamed too (chunked under the 500-write batch limit).
+        const user = auth.currentUser;
+        const snapshot = await getDocs(
+          query(
+            collection(db, "goals"),
+            where("userId", "==", user.uid),
+            where("category", "==", oldName)
+          )
         );
-        if (affectedGoals.length > 0) {
-          set((state) => ({
-            goals: state.goals.map((g) =>
-              g.category === oldName ? { ...g, category: newName } : g
-            ),
-          }));
+        for (let i = 0; i < snapshot.docs.length; i += 450) {
           const batch = writeBatch(db);
-          affectedGoals.forEach((g) => {
-            batch.update(doc(db, "goals", g.id), { category: newName });
+          snapshot.docs.slice(i, i + 450).forEach((d) => {
+            batch.update(d.ref, { category: newName });
           });
           await batch.commit();
         }

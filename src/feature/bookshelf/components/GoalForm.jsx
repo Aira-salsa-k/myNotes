@@ -71,11 +71,11 @@ const createInitialConnectedData = (
 
 export const GoalForm = ({ editData, onCloseEdit }) => {
   const {
-    goals,
     addGoal,
     updateGoal,
     addConnectedGoalChain,
     updateConnectedGoalChain,
+    getAllKnownGoals,
     selectedTimeframe,
     selectedYear,
     categories,
@@ -122,7 +122,9 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
     if (isExistingConnectedGoal) {
       return buildConnectedDataFromChain({
         chainId: editData.chainId,
-        goals,
+        // Include completed chain members so done months/yearly are not
+        // treated as missing (which would drop or duplicate them on save)
+        goals: getAllKnownGoals(),
         routines,
         fallbackGoal: editData,
         defaultYear: selectedYear,

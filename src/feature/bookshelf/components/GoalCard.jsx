@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { useGoalStore } from "../stores/useGoalStore";
+import { mergeGoalLists } from "../stores/goal/createGoalCrudSlice";
 import { usePomodoroStore } from "../stores/usePomodoroStore";
 import { useRoutineStore } from "../stores/useRoutineStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
@@ -28,6 +29,10 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
   const [confirmDeleteChain, setConfirmDeleteChain] = useState(false);
 
   const goals = useGoalStore((state) => state.goals);
+  const archivedGoals = useGoalStore((state) => state.archivedGoals);
+  const completedChainGoals = useGoalStore(
+    (state) => state.completedChainGoals
+  );
   const categories = useGoalStore((state) => state.categories);
   const selectedWeekStart = useGoalStore((state) => state.selectedWeekStart);
   const selectedDailyDate = useGoalStore((state) => state.selectedDailyDate);
@@ -76,11 +81,20 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
     if (!isConnected || goal.level !== "yearly") return null;
     return computeChainProgress({
       chainId: goal.chainId,
-      goals,
+      goals: mergeGoalLists(goals, completedChainGoals, archivedGoals),
       routines,
       routineLogs,
     });
-  }, [isConnected, goal.level, goal.chainId, goals, routines, routineLogs]);
+  }, [
+    isConnected,
+    goal.level,
+    goal.chainId,
+    goals,
+    completedChainGoals,
+    archivedGoals,
+    routines,
+    routineLogs,
+  ]);
 
   const parentTitle = useMemo(() => {
     if (!isConnected || goal.level === "yearly") return null;
@@ -130,13 +144,16 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
       {...attributes}
       {...listeners}
       onClick={() => setIsExpanded(!isExpanded)}
-      className={`group relative border flex flex-col h-max rounded-2xl px-4 pt-4 pb-2.5 cursor-pointer transition-all
+      className={`goal-card-surface group relative border flex flex-col h-max rounded-2xl px-4 pt-4 pb-2.5 cursor-pointer transition-all duration-300
         ${
           isEffectiveComplete
-            ? "bg-black/40 border-white/5 opacity-35 grayscale saturate-0"
-            : "bg-white/5 backdrop-blur-xl border-white/10 hover:bg-white/10 hover:border-white/20"
-        } 
-        ${isExpanded ? "bg-white/10 border-white/20" : ""}
+            ? isExpanded
+              ? "bg-white/[0.07] backdrop-blur-xl border-white/20 opacity-100 grayscale-0 saturate-100"
+              : "bg-black/40 backdrop-blur-xl border-white/5 opacity-40 grayscale saturate-0 hover:bg-white/[0.07] hover:border-white/20 hover:opacity-100 hover:grayscale-0 hover:saturate-100"
+            : `bg-white/[0.035] backdrop-blur-xl border-white/10 hover:bg-white/[0.07] hover:border-white/20 ${
+                isExpanded ? "bg-white/[0.07] border-white/20" : ""
+              }`
+        }
         ${isOverlay ? "scale-105 shadow-2xl shadow-lime-300/20 cursor-grabbing" : "cursor-grab active:cursor-grabbing"}`}
     >
       {/* Visual background indicator for whole-card drag */}
@@ -149,11 +166,8 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
       {/* Category & Connected Badges */}
       <div className="absolute top-3 left-3 right-7 flex items-center gap-1.5 flex-wrap">
         <div
-          className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold jakarta-text tracking-wide 
-          ${
-            isEffectiveComplete
-              ? "border-white/5 text-gray-700 bg-white/5"
-              : resolvedColor || "text-gray-400 border-gray-400/20 bg-gray-400/10"
+          className={`flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold jakarta-text tracking-wide transition-colors duration-300 ${
+            resolvedColor || "text-gray-400 border-gray-400/20 bg-gray-400/10"
           }`}
         >
           <Bookmark size={10} fill="currentColor" />
@@ -175,8 +189,8 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
       <div className="mt-7 flex flex-col gap-1.5">
         <div className="flex items-start justify-between gap-2">
           <h3
-            className={`text-sm font-bold leading-snug pr-4 jakarta-text ${
-              isEffectiveComplete ? "text-gray-700 line-through" : "text-white"
+            className={`text-sm font-bold leading-snug pr-4 jakarta-text text-white transition-colors duration-300 ${
+              isEffectiveComplete ? "line-through decoration-current/40" : ""
             }`}
           >
             {goal.title}
@@ -203,11 +217,7 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
         )}
 
         {goal.description && (
-          <p
-            className={`text-xs leading-relaxed line-clamp-2 group-hover:line-clamp-none transition-all jakarta-text ${
-              isEffectiveComplete ? "text-gray-800" : "text-gray-500"
-            }`}
-          >
+          <p className="text-xs leading-relaxed line-clamp-2 group-hover:line-clamp-none transition-all jakarta-text text-gray-500">
             {goal.description}
           </p>
         )}
@@ -378,10 +388,10 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
                   e.stopPropagation();
                   toggleGoalCompletionForContext(goal.id);
                 }}
-                className={`p-2 rounded-xl bg-white/5 transition-all border border-white/5 ${
+                className={`p-2 rounded-xl transition-all border ${
                   isEffectiveComplete
-                    ? "text-lime-900 border-lime-900/20 hover:bg-lime-300/10"
-                    : "text-gray-400 hover:text-lime-300 hover:bg-lime-300/20"
+                    ? "bg-lime-300/15 text-lime-300 border-lime-300/30 hover:bg-lime-300/25"
+                    : "bg-white/5 text-gray-400 border-white/5 hover:text-lime-300 hover:bg-lime-300/20"
                 }`}
                 title="Mark complete"
               >

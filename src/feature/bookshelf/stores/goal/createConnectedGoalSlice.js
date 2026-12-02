@@ -32,7 +32,9 @@ export const createConnectedGoalSlice = (set, get) => ({
     const data = parsed.data;
     const convertFromGoalId = options.convertFromGoalId || null;
     const existingStandalone = convertFromGoalId
-      ? get().goals.find((g) => g.id === convertFromGoalId)
+      ? get()
+          .getAllKnownGoals()
+          .find((g) => g.id === convertFromGoalId)
       : null;
 
     const nowIso = new Date().toISOString();
@@ -193,8 +195,19 @@ export const createConnectedGoalSlice = (set, get) => ({
         : state.goals;
       const existingIds = new Set(filteredBase.map((g) => g.id));
       const uniqueNew = createdGoals.filter((g) => !existingIds.has(g.id));
+      const wasArchived =
+        convertFromGoalId &&
+        state.archivedGoals.some((g) => g.id === convertFromGoalId);
       return {
         goals: [...filteredBase, ...uniqueNew],
+        // A converted (possibly completed) standalone goal becomes the new
+        // root, so drop its stale copy from the archive lists.
+        archivedGoals: convertFromGoalId
+          ? state.archivedGoals.filter((g) => g.id !== convertFromGoalId)
+          : state.archivedGoals,
+        archivedTotalCount: wasArchived
+          ? Math.max(0, state.archivedTotalCount - 1)
+          : state.archivedTotalCount,
         selectedYear: data.targetYear,
       };
     });
@@ -226,7 +239,10 @@ export const createConnectedGoalSlice = (set, get) => ({
     const nowIso = new Date().toISOString();
 
     const allGoals = get().goals;
-    const chainGoals = allGoals.filter((g) => g.chainId === chainId);
+    // Read every chain member from the server (incl. completed ones that are
+    // not in the active list) so completed goals are updated in place instead
+    // of being overwritten or duplicated.
+    const chainGoals = await get().fetchChainGoalsFromServer(chainId);
     const existingYearly = chainGoals.find((g) => g.level === "yearly") || null;
     const existingMonthly = chainGoals.filter((g) => g.level === "monthly");
     const existingWeekly = chainGoals.find((g) => g.level === "weekly") || null;
@@ -527,23 +543,25 @@ export const createConnectedGoalSlice = (set, get) => ({
       removedRoutineId = existingRoutine.id;
     }
 
-    // Clear active Pomodoro if its goal was removed during chain edit
-    const activePomodoro = usePomodoroStore.getState().activeGoal;
-    if (activePomodoro && deletedGoalIds.has(activePomodoro.id)) {
-      usePomodoroStore.getState().clearActiveGoal();
-    }
+    // Remember removed goals (also clears the Pomodoro if it pointed at one)
+    get().markGoalsDeleted([...deletedGoalIds]);
 
     // Optimistic state update
-    set((state) => {
-      const keptAndUpdated = state.goals
+    const patchList = (list) =>
+      list
         .filter((g) => !deletedGoalIds.has(g.id))
         .map((g) =>
           updatedById.has(g.id) ? { ...g, ...updatedById.get(g.id) } : g
         );
+
+    set((state) => {
+      const keptAndUpdated = patchList(state.goals);
       const existingIds = new Set(keptAndUpdated.map((g) => g.id));
       const uniqueCreated = createdGoals.filter((g) => !existingIds.has(g.id));
       return {
         goals: [...keptAndUpdated, ...uniqueCreated],
+        completedChainGoals: patchList(state.completedChainGoals),
+        archivedGoals: patchList(state.archivedGoals),
         selectedYear: data.targetYear,
       };
     });
@@ -553,6 +571,9 @@ export const createConnectedGoalSlice = (set, get) => ({
       if (removedRoutineId) {
         await useRoutineStore.getState().deleteLogsForRoutines([removedRoutineId]);
       }
+      // Completed members may have been removed or reset: resync the count
+      get().fetchArchivedCount();
+      get().refreshCompletedCounts();
       return { success: true, chainId, rootGoalId };
     } catch (error) {
       console.error("Error updating connected goal chain:", error);
@@ -601,19 +622,24 @@ export const createConnectedGoalSlice = (set, get) => ({
   deleteGoalChain: async (chainId) => {
     if (!chainId) return;
 
-    const chainGoals = get().goals.filter((g) => g.chainId === chainId);
+    // Server read so completed members outside the loaded archive page are
+    // deleted too (no orphaned chain goals left behind).
+    const chainGoals = await get().fetchChainGoalsFromServer(chainId);
+    const completedCount = chainGoals.filter((g) => g.isComplete).length;
     const chainGoalIds = new Set(chainGoals.map((g) => g.id));
     const linkedRoutines = (useRoutineStore.getState().routines || []).filter(
       (r) => r.chainId === chainId
     );
 
-    const activePomodoroGoal = usePomodoroStore.getState().activeGoal;
-    if (activePomodoroGoal && chainGoalIds.has(activePomodoroGoal.id)) {
-      usePomodoroStore.getState().clearActiveGoal();
-    }
+    get().markGoalsDeleted([...chainGoalIds]);
 
     set((state) => ({
       goals: state.goals.filter((g) => g.chainId !== chainId),
+      archivedGoals: state.archivedGoals.filter((g) => g.chainId !== chainId),
+      completedChainGoals: state.completedChainGoals.filter(
+        (g) => g.chainId !== chainId
+      ),
+      archivedTotalCount: Math.max(0, state.archivedTotalCount - completedCount),
     }));
 
     try {
@@ -628,6 +654,8 @@ export const createConnectedGoalSlice = (set, get) => ({
       await useRoutineStore
         .getState()
         .deleteLogsForRoutines(linkedRoutines.map((r) => r.id));
+      get().fetchArchivedCount();
+      get().refreshCompletedCounts();
     } catch (error) {
       console.error("Error deleting connected goal chain:", error);
     }

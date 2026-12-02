@@ -3,7 +3,7 @@ import { GoalForm } from "./components/GoalForm";
 import { SearchBar } from "./components/SearchBar";
 import { GoalList } from "./components/GoalList";
 import { Sidebar } from "./components/Sidebar";
-import { Target, Plus, Sun, Moon, CircleHelp } from "lucide-react";
+import { Plus, Sun, Moon, CircleHelp } from "lucide-react";
 import { PomodoroSummary } from "./components/PomodoroSummary";
 import { PomodoroTimer } from "./components/PomodoroTimer";
 import { DailyRoutine } from "./components/DailyRoutine";
@@ -48,14 +48,14 @@ export default function GoalPlannerFeature() {
 
   return (
     <div
-      className="bg-[#141416] min-h-screen text-white relative overflow-x-hidden selection:bg-lime-500/30 selection:text-lime-200"
+      className="bg-[#141416] min-h-screen text-white relative overflow-x-clip selection:bg-lime-500/30 selection:text-lime-200"
       onClick={() => isSidebarOpen && setSidebarOpen(false)}
     >
       <Sidebar />
 
       {/* Mobile Sidebar Overlay */}
       {isSidebarOpen && (
-        <div 
+        <div
           className="fixed inset-0 bg-black/60 backdrop-blur-sm z-40 lg:hidden transition-all duration-300"
           onClick={() => setSidebarOpen(false)}
         />
@@ -68,8 +68,8 @@ export default function GoalPlannerFeature() {
           height={60}
           strokeDasharray={"4 4"}
           className={cn(
-            "[mask-image:linear-gradient(to_right,white,transparent_50%,white)]",
-            "opacity-55",
+            "[mask-image:radial-gradient(circle,transparent_20%,transparent_60%,white_100%)]",
+            "opacity-60",
           )}
         />
         {/* Background Glows */}
@@ -80,38 +80,25 @@ export default function GoalPlannerFeature() {
       <header
         className={`sticky top-0 z-40 bg-[#141416]/60 backdrop-blur-xl border-b border-white/5 transition-all duration-500 ease-in-out w-full overflow-hidden ${isSidebarOpen ? "lg:pl-80 pl-0" : "pl-0"}`}
       >
-        <div className="max-w-[1600px] mx-auto px-6 py-6 font-bold relative z-10">
-          <div className="flex flex-col md:flex-row items-center justify-between gap-6 md:gap-4">
-            <h1 className="text-3xl font-black flex items-center gap-3">
-              {/* <Target className="text-lime-300 animate-pulse" size={32} /> */}
-              <img
-                className="h-10 mix-blend-screen"
-                src="/web-app-manifest-512x512.png"
-                alt=""
-              />
-              <div className="flex flex-col leading-tight">
-                <span className="text-white text-2xl font-bold tracking-tight">
-                  Goal
-                </span>
-                <span className="text-lime-300 text-[10px] font-black tracking-widest uppercase opacity-70">
-                  /planner
-                </span>
+        <div className="max-w-[1600px] mx-auto px-6 py-4 font-bold relative z-10">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+            {currentView === "planner" ? (
+              <div className="w-full md:w-auto md:min-w-[320px]">
+                <SearchBar />
               </div>
-            </h1>
-            <div className="flex flex-col md:flex-row items-center gap-4 w-full md:w-auto">
-              {currentView === "planner" && (
-                <div className="w-full md:w-auto min-w-[300px]">
-                  <SearchBar />
-                </div>
-              )}
+            ) : (
+              <div className="hidden md:block" />
+            )}
 
-              <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+            <div className="flex items-center gap-3 w-full md:w-auto justify-end">
                 <button
                   type="button"
                   data-tour="help"
                   onClick={openTour}
                   title={language === "en" ? "App guide" : "Panduan aplikasi"}
-                  aria-label={language === "en" ? "App guide" : "Panduan aplikasi"}
+                  aria-label={
+                    language === "en" ? "App guide" : "Panduan aplikasi"
+                  }
                   className="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 hover:bg-lime-300/10 hover:border-lime-300/30 flex items-center justify-center text-gray-400 hover:text-lime-300 transition-all cursor-pointer shrink-0"
                 >
                   <CircleHelp size={18} className="text-lime-300" />
@@ -145,7 +132,9 @@ export default function GoalPlannerFeature() {
                   <button
                     type="button"
                     className={`flex-1 flex items-center justify-center text-xs font-black z-10 transition-colors duration-300 ${
-                      language === "id" ? "text-black" : "text-gray-400 hover:text-white"
+                      language === "id"
+                        ? "text-black"
+                        : "text-gray-400 hover:text-white"
                     }`}
                   >
                     ID
@@ -153,7 +142,9 @@ export default function GoalPlannerFeature() {
                   <button
                     type="button"
                     className={`flex-1 flex items-center justify-center text-xs font-black z-10 transition-colors duration-300 ${
-                      language === "en" ? "text-black" : "text-gray-400 hover:text-white"
+                      language === "en"
+                        ? "text-black"
+                        : "text-gray-400 hover:text-white"
                     }`}
                   >
                     EN
@@ -170,7 +161,6 @@ export default function GoalPlannerFeature() {
                   </button>
                 )}
               </div>
-            </div>
           </div>
         </div>
       </header>
@@ -179,7 +169,7 @@ export default function GoalPlannerFeature() {
       <main
         className={`transition-all duration-500 ease-in-out py-12 relative z-10 w-full ${isSidebarOpen ? "lg:pl-80 pl-0" : "pl-0"}`}
       >
-        <div className="max-w-[1600px] mx-auto pl-3 pr-6 md:px-6">
+        <div className="max-w-[1600px] mx-auto pl-3 pr-14 sm:pr-16 md:px-6">
           {currentView === "feedback" && isAdmin ? (
             <FeedbackInbox />
           ) : currentView === "pomodoro" ? (

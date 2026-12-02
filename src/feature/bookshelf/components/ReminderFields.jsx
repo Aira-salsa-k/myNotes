@@ -71,7 +71,7 @@ export const ReminderFields = ({ value, onChange }) => {
     try {
       await showNotification("Goal Planner", {
         body: text.label,
-        icon: "/web-app-manifest-512x512.png",
+        icon: "/favicon/web-app-manifest-512x512.png",
         requireInteraction: true,
       });
       setTestResult(text.testSent);

@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import {
   ChevronRight,
   ChevronLeft,
@@ -26,6 +26,9 @@ import {
 export const Sidebar = () => {
   const {
     goals,
+    archivedGoals,
+    completedCounts,
+    fetchCompletedCount,
     isSidebarOpen,
     setSidebarOpen,
     selectedTimeframe,
@@ -40,11 +43,24 @@ export const Sidebar = () => {
   const { t } = useLanguageStore();
   const [isGoalsExpanded, setIsGoalsExpanded] = useState(true);
 
+  // Completed goals live on the server (only one archive page is loaded),
+  // so count them there for an accurate percentage.
+  const scopedByYear =
+    selectedTimeframe === "Yearly" || selectedTimeframe === "Monthly";
+  const completedCountKey = `${selectedTimeframe}|${
+    scopedByYear ? selectedYear : "all"
+  }`;
+  const serverCompletedCount = completedCounts?.[completedCountKey];
+
+  useEffect(() => {
+    fetchCompletedCount(selectedTimeframe, selectedYear);
+  }, [fetchCompletedCount, selectedTimeframe, selectedYear]);
+
   const sidebarStats = useMemo(() => {
     const activeWeekInfo = getIsoWeekInfo(selectedWeekStart);
     const dailyYear = parseDateKey(selectedDailyDate).getFullYear();
 
-    const timeframeGoals = goals.filter((g) => {
+    const matchesTimeframe = (g) => {
       if (g.timeframe !== selectedTimeframe) return false;
       if (selectedTimeframe === "Yearly") return g.targetYear === selectedYear;
       if (selectedTimeframe === "Monthly") {
@@ -57,22 +73,35 @@ export const Sidebar = () => {
         return g.targetYear === dailyYear;
       }
       return true;
-    });
+    };
 
-    const completedCount = timeframeGoals.filter((g) =>
+    // Active goals: recurring (weekly/daily connected) ones can be "done"
+    // for the selected period without leaving the active list.
+    const activeTimeframeGoals = goals.filter(matchesTimeframe);
+    const recurringDoneCount = activeTimeframeGoals.filter((g) =>
       isGoalCompletedForContext(g, {
         activeWeekKey: activeWeekInfo.key,
         activeDateKey: selectedDailyDate,
       })
     ).length;
 
-    const totalCount = timeframeGoals.length;
+    // Archived (isComplete) goals: prefer the server count, fall back to the
+    // loaded archive page until the count arrives.
+    const archivedCount =
+      typeof serverCompletedCount === "number"
+        ? serverCompletedCount
+        : archivedGoals.filter(matchesTimeframe).length;
+
+    const completedCount = recurringDoneCount + archivedCount;
+    const totalCount = activeTimeframeGoals.length + archivedCount;
     const percentage =
       totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
     return { completedCount, totalCount, percentage };
   }, [
     goals,
+    archivedGoals,
+    serverCompletedCount,
     selectedTimeframe,
     selectedYear,
     selectedWeekStart,
@@ -118,10 +147,22 @@ export const Sidebar = () => {
         />
         <div className="p-6 flex flex-col h-full relative z-10 overflow-hidden">
           {/* Header - Fixed */}
-          <div className="flex flex-col gap-2 mb-8 flex-shrink-0">
-            <h2 className="text-sm font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap">
-              Timeframe Planner
-            </h2>
+          <div className="flex flex-col gap-2.5 mb-8 flex-shrink-0">
+            <div className="flex items-center gap-2.5">
+              <img
+                className="h-8 w-8 rounded-lg shrink-0"
+                src="/favicon/favicon.svg"
+                alt="Reminderkuh"
+              />
+              <div className="flex flex-col leading-tight min-w-0">
+                <span className="text-base font-black text-white tracking-tight truncate">
+                  Reminderkuh
+                </span>
+                <span className="text-[10px] font-bold text-gray-500 uppercase tracking-widest whitespace-nowrap">
+                  Timeframe Planner
+                </span>
+              </div>
+            </div>
             <p className="text-gray-400 text-xs text-balance">
               {t("sidebar.desc")}
             </p>

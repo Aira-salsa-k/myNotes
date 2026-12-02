@@ -76,13 +76,10 @@ export const createTimerSlice = (set, get) => ({
       return;
     }
 
-    // If selecting a non-null goal, verify it still exists in useGoalStore
-    if (goal) {
-      const { goals, isGoalsLoading } = useGoalStore.getState();
-      if (!isGoalsLoading && !goals.some((g) => g.id === goal.id)) {
-        get().clearActiveGoal();
-        return;
-      }
+    // Refuse only goals known to be deleted (completed goals are allowed)
+    if (goal && useGoalStore.getState().isGoalDeleted(goal.id)) {
+      get().clearActiveGoal();
+      return;
     }
 
     if (timerInterval) {
@@ -91,9 +88,12 @@ export const createTimerSlice = (set, get) => ({
 
     const baseDuration = prevSessionDuration || workDuration;
     const timeSpent = Math.max(0, baseDuration - prevTimeLeft);
-    const existingPrevGoal = prevGoal
-      ? useGoalStore.getState().goals.find((g) => g.id === prevGoal.id)
-      : null;
+    const goalStore = useGoalStore.getState();
+    const existingPrevGoal =
+      prevGoal && !goalStore.isGoalDeleted(prevGoal.id)
+        ? goalStore.getAllKnownGoals().find((g) => g.id === prevGoal.id) ||
+          prevGoal
+        : null;
     const shouldSavePartial =
       Boolean(existingPrevGoal) &&
       !prevIsBreakTime &&
@@ -198,9 +198,8 @@ export const createTimerSlice = (set, get) => ({
     } = get();
     if (isRunning) return;
 
-    const { goals, isGoalsLoading } = useGoalStore.getState();
     const goalStillExists =
-      activeGoal && (isGoalsLoading || goals.some((g) => g.id === activeGoal.id));
+      activeGoal && !useGoalStore.getState().isGoalDeleted(activeGoal.id);
     if (!goalStillExists) {
       get().clearActiveGoal();
       return;

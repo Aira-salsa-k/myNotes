@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useRef, useEffect } from "react";
 import { usePomodoroStore, toLocalDateString } from "../stores/usePomodoroStore";
 import { useGoalStore } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
@@ -17,6 +17,7 @@ import {
   Clock,
   Plus,
   Trash2,
+  ChevronDown,
 } from "lucide-react";
 
 export const PomodoroSummary = () => {
@@ -47,12 +48,33 @@ export const PomodoroSummary = () => {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [addInputMode, setAddInputMode] = useState("goal"); // "goal" | "custom"
   const [selectedGoalId, setSelectedGoalId] = useState("");
+  const [isGoalDropdownOpen, setIsGoalDropdownOpen] = useState(false);
+  const goalDropdownRef = useRef(null);
   const [customTitle, setCustomTitle] = useState("");
   const [customCategory, setCustomCategory] = useState("");
   const [addHours, setAddHours] = useState(0);
   const [addMinutes, setAddMinutes] = useState(25);
   const [addDate, setAddDate] = useState(todayLocal);
   const [addError, setAddError] = useState("");
+
+  useEffect(() => {
+    if (!isGoalDropdownOpen) return;
+    const handleOutsideClick = (event) => {
+      if (
+        goalDropdownRef.current &&
+        !goalDropdownRef.current.contains(event.target)
+      ) {
+        setIsGoalDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [isGoalDropdownOpen]);
+
+  const selectedGoal = useMemo(
+    () => goals.find((g) => g.id === selectedGoalId) || null,
+    [goals, selectedGoalId]
+  );
 
   const filteredSessions = useMemo(() => {
     return sessions.filter((session) => {
@@ -200,6 +222,7 @@ export const PomodoroSummary = () => {
     setAddMinutes(25);
     setAddDate(filterMode === "daily" ? filterDate : todayLocal);
     setAddError("");
+    setIsGoalDropdownOpen(false);
     setIsAddModalOpen(true);
   };
 
@@ -259,6 +282,35 @@ export const PomodoroSummary = () => {
       ? customCat.color
       : "text-gray-400 border-gray-400/20 bg-gray-400/10";
   };
+
+  const getLimeOpacityPalette = (percent) => {
+    if (percent >= 50) return { bar: "bg-lime-300", text: "text-lime-300" };
+    if (percent >= 30) return { bar: "bg-lime-300/70", text: "text-lime-300/80" };
+    if (percent >= 15) return { bar: "bg-lime-300/45", text: "text-lime-300/70" };
+    return { bar: "bg-lime-300/25", text: "text-lime-300/60" };
+  };
+
+  const categoryBreakdown = useMemo(() => {
+    const entries = Object.entries(summaryByCategory).map(([category, data]) => ({
+      category,
+      duration: data.duration,
+      count: data.count,
+    }));
+    const totalDuration = entries.reduce((sum, item) => sum + item.duration, 0);
+    const totalSessions = entries.reduce((sum, item) => sum + item.count, 0);
+
+    const sorted = [...entries]
+      .sort((a, b) => b.duration - a.duration)
+      .map((item) => ({
+        ...item,
+        percent:
+          totalDuration > 0
+            ? Math.round((item.duration / totalDuration) * 100)
+            : 0,
+      }));
+
+    return { items: sorted, totalDuration, totalSessions };
+  }, [summaryByCategory]);
 
   const formatDuration = (seconds) => {
     const validSecs = Math.max(0, Math.round(Number(seconds) || 0));
@@ -374,9 +426,84 @@ export const PomodoroSummary = () => {
           </button>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
+        <div className="flex flex-col gap-6">
+          {/* Category Percentage Distribution Recap */}
+          <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 shadow-xl shadow-black/20">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+              <div>
+                <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">
+                  {language === "en"
+                    ? "Focus Distribution by Category"
+                    : "Distribusi Fokus per Kategori"}
+                </p>
+                <p className="text-xs text-gray-400 mt-0.5">
+                  {categoryBreakdown.totalSessions} {t("pomodoro.sessions")}
+                </p>
+              </div>
+              <p className="text-2xl font-black text-lime-300 tracking-tighter tabular-nums">
+                {formatDuration(categoryBreakdown.totalDuration)}
+              </p>
+            </div>
+
+            {/* Combined Stacked Bar */}
+            <div className="w-full h-2 rounded-full bg-white/5 overflow-hidden flex gap-0.5 mb-5">
+              {categoryBreakdown.items.map((item) => {
+                const palette = getLimeOpacityPalette(item.percent);
+                return (
+                  <div
+                    key={item.category}
+                    className={`h-full transition-all duration-500 ${palette.bar}`}
+                    style={{ width: `${Math.max(item.percent, 2)}%` }}
+                    title={`${item.category}: ${item.percent}%`}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Individual Category Percentage Bars */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {categoryBreakdown.items.map((item) => {
+                const catColorClass = getCategoryColor(item.category);
+                const palette = getLimeOpacityPalette(item.percent);
+                return (
+                  <div
+                    key={item.category}
+                    className="rounded-2xl bg-white/5 border border-white/5 p-3.5 space-y-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full border text-[11px] font-bold truncate ${catColorClass}`}
+                      >
+                        <Bookmark size={10} fill="currentColor" />
+                        <span className="truncate">{item.category}</span>
+                      </span>
+                      <div className="flex items-center gap-1.5 text-xs font-black tabular-nums shrink-0">
+                        <span className="text-gray-400 font-semibold">
+                          {formatDuration(item.duration)}
+                        </span>
+                        <span className={palette.text}>{item.percent}%</span>
+                      </div>
+                    </div>
+                    <div className="h-1.5 w-full rounded-full bg-black/30 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${palette.bar}`}
+                        style={{ width: `${item.percent}%` }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
           {Object.entries(summaryByCategory).map(([category, data]) => {
             const catColorClass = getCategoryColor(category);
+            const catPercent =
+              categoryBreakdown.totalDuration > 0
+                ? Math.round((data.duration / categoryBreakdown.totalDuration) * 100)
+                : 0;
+            const palette = getLimeOpacityPalette(catPercent);
             return (
               <div
                 key={category}
@@ -387,7 +514,12 @@ export const PomodoroSummary = () => {
                     <div className={`p-2.5 rounded-xl border ${catColorClass}`}>
                       <Bookmark size={18} />
                     </div>
-                    <h3 className="font-bold text-white tracking-tight">{category}</h3>
+                    <div>
+                      <h3 className="font-bold text-white tracking-tight">{category}</h3>
+                      <span className={`text-[10px] font-black tabular-nums ${palette.text}`}>
+                        {catPercent}%
+                      </span>
+                    </div>
                   </div>
                   <div className="text-right">
                     <p className="text-2xl font-black text-lime-300 tracking-tighter">
@@ -432,6 +564,7 @@ export const PomodoroSummary = () => {
               </div>
             );
           })}
+          </div>
         </div>
       )}
 
@@ -577,23 +710,89 @@ export const PomodoroSummary = () => {
             </div>
 
             {addInputMode === "goal" ? (
-              <div className="mb-5">
+              <div className="mb-5" ref={goalDropdownRef}>
                 <label className="block text-[10px] font-black text-gray-500 uppercase tracking-widest mb-2">
                   {t("pomodoro.target")}
                 </label>
                 {goals.length > 0 ? (
-                  <select
-                    value={selectedGoalId}
-                    onChange={(e) => setSelectedGoalId(e.target.value)}
-                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-4 py-3.5 text-sm font-bold text-white focus:border-lime-300/50 outline-none"
-                    style={{ colorScheme: theme }}
-                  >
-                    {goals.map((g) => (
-                      <option key={g.id} value={g.id} className="bg-[#1c1c1f] text-white">
-                        [{g.category || "Uncategorized"}] {g.title}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="relative">
+                    <button
+                      type="button"
+                      onClick={() => setIsGoalDropdownOpen((prev) => !prev)}
+                      aria-expanded={isGoalDropdownOpen}
+                      className={`w-full flex items-center justify-between gap-2.5 bg-white/5 border rounded-2xl px-4 py-3 text-sm font-bold text-white transition-all cursor-pointer ${
+                        isGoalDropdownOpen
+                          ? "border-lime-300/50 bg-white/[0.07]"
+                          : "border-white/10 hover:border-white/20"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {selectedGoal ? (
+                          <>
+                            <span
+                              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${getCategoryColor(
+                                selectedGoal.category || "Uncategorized"
+                              )}`}
+                            >
+                              {selectedGoal.category || "Uncategorized"}
+                            </span>
+                            <span className="truncate text-left">
+                              {selectedGoal.title}
+                            </span>
+                          </>
+                        ) : (
+                          <span className="text-gray-400">
+                            {language === "en"
+                              ? "Choose a target..."
+                              : "Pilih target..."}
+                          </span>
+                        )}
+                      </div>
+                      <ChevronDown
+                        size={16}
+                        className={`text-gray-400 shrink-0 transition-transform duration-200 ${
+                          isGoalDropdownOpen ? "rotate-180 text-lime-300" : ""
+                        }`}
+                      />
+                    </button>
+
+                    {isGoalDropdownOpen && (
+                      <div className="absolute left-0 right-0 mt-2 z-30 rounded-2xl bg-[#1a1a1d] border border-white/10 shadow-2xl shadow-black/50 p-1.5 max-h-56 overflow-y-auto custom-scrollbar space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                        {goals.map((g) => {
+                          const isSelected = g.id === selectedGoalId;
+                          return (
+                            <button
+                              key={g.id}
+                              type="button"
+                              onClick={() => {
+                                setSelectedGoalId(g.id);
+                                setIsGoalDropdownOpen(false);
+                              }}
+                              className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-left text-xs font-bold transition-all cursor-pointer ${
+                                isSelected
+                                  ? "bg-lime-300/10 text-lime-300 border border-lime-300/20"
+                                  : "text-gray-200 hover:bg-white/5 border border-transparent"
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                  className={`px-2 py-0.5 rounded-full border text-[10px] font-bold shrink-0 ${getCategoryColor(
+                                    g.category || "Uncategorized"
+                                  )}`}
+                                >
+                                  {g.category || "Uncategorized"}
+                                </span>
+                                <span className="truncate">{g.title}</span>
+                              </div>
+                              {isSelected && (
+                                <Check size={14} className="text-lime-300 shrink-0" />
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 ) : (
                   <p className="text-xs text-gray-400 bg-white/5 rounded-2xl p-4 border border-white/10">
                     {t("goal.empty")}

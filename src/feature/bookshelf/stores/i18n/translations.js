@@ -99,6 +99,10 @@ export const translations = {
     "goal_list.completed_title": "Selesai & Arsip",
     "goal_list.completed_desc": "Target yang telah kamu capai",
     "goal_list.completed_badge": "Selesai",
+    "goal_list.show_archive": "Tampilkan Arsip",
+    "goal_list.hide_archive": "Sembunyikan Arsip",
+    "goal_list.load_more_archive": "Muat Lebih Banyak",
+    "goal_list.loading_archive": "Memuat arsip...",
 
     // Pomodoro
     "pomodoro.start": "Mulai",
@@ -266,6 +270,10 @@ export const translations = {
     "goal_list.completed_title": "Completed & Archive",
     "goal_list.completed_desc": "Targets you have achieved",
     "goal_list.completed_badge": "Completed",
+    "goal_list.show_archive": "Show Archive",
+    "goal_list.hide_archive": "Hide Archive",
+    "goal_list.load_more_archive": "Load More",
+    "goal_list.loading_archive": "Loading archive...",
 
     // Pomodoro
     "pomodoro.start": "Start",

@@ -9,6 +9,7 @@ import {
   ClipboardList,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Sunrise,
   Sun,
   Sunset,
@@ -50,6 +51,7 @@ const SortableGoalColumn = ({
   onEdit,
   activeId,
   className = "",
+  listClassName = "",
 }) => {
   const { setNodeRef } = useDroppable({ id: periodId });
   const { t } = useLanguageStore();
@@ -90,7 +92,10 @@ const SortableGoalColumn = ({
           {goals.length}
         </span>
       </div>
-      <div ref={setNodeRef} className="flex flex-col gap-3 min-h-[150px]">
+      <div
+        ref={setNodeRef}
+        className={`flex flex-col gap-3 min-h-[150px] ${listClassName}`}
+      >
         <SortableContext
           items={goals.map((g) => g.id)}
           strategy={verticalListSortingStrategy}
@@ -163,6 +168,12 @@ export const GoalList = ({ onEdit }) => {
   const { t, language } = useLanguageStore();
   const {
     goals,
+    archivedGoals,
+    archivedTotalCount,
+    hasMoreArchived,
+    isArchivedLoading,
+    isArchivedLoaded,
+    fetchArchivedGoals,
     searchQuery,
     selectedTimeframe,
     updateGoalPeriod,
@@ -177,6 +188,7 @@ export const GoalList = ({ onEdit }) => {
   } = useGoalStore();
   const setGoals = useGoalStore((state) => state.setGoals);
   const [activeId, setActiveId] = React.useState(null);
+  const [isArchiveOpen, setIsArchiveOpen] = React.useState(true);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -211,48 +223,60 @@ export const GoalList = ({ onEdit }) => {
     return [UNASSIGNED_PERIOD, ...(TIMEFRAME_PERIODS[selectedTimeframe] || [])];
   }, [selectedTimeframe]);
 
-  const filteredGoals = useMemo(() => {
-    const queryLower = searchQuery.toLowerCase();
-    const dailyYear = parseDateKey(selectedDailyDate).getFullYear();
+  const filterGoalList = React.useCallback(
+    (sourceList) => {
+      const queryLower = searchQuery.toLowerCase();
+      const dailyYear = parseDateKey(selectedDailyDate).getFullYear();
 
-    return goals.filter((goal) => {
-      const titleText = (goal.title || "").toLowerCase();
-      const descText = (goal.description || "").toLowerCase();
-      const matchesSearch =
-        titleText.includes(queryLower) || descText.includes(queryLower);
+      return sourceList.filter((goal) => {
+        const titleText = (goal.title || "").toLowerCase();
+        const descText = (goal.description || "").toLowerCase();
+        const matchesSearch =
+          titleText.includes(queryLower) || descText.includes(queryLower);
 
-      const matchesTimeframe = goal.timeframe === selectedTimeframe;
-      if (!matchesSearch || !matchesTimeframe) return false;
+        const matchesTimeframe = goal.timeframe === selectedTimeframe;
+        if (!matchesSearch || !matchesTimeframe) return false;
 
-      if (selectedTimeframe === "Yearly") {
-        return goal.targetYear === selectedYear;
-      }
-      if (selectedTimeframe === "Monthly") {
-        return !goal.targetYear || goal.targetYear === selectedYear;
-      }
-      if (selectedTimeframe === "Weekly") {
-        if (goal.mode === "connected" && goal.targetYear) {
-          return goal.targetYear === activeWeekInfo.year;
+        if (selectedTimeframe === "Yearly") {
+          return goal.targetYear === selectedYear;
         }
-        return true;
-      }
-      if (selectedTimeframe === "Daily") {
-        if (goal.mode === "connected" && goal.targetYear) {
-          return goal.targetYear === dailyYear;
+        if (selectedTimeframe === "Monthly") {
+          return !goal.targetYear || goal.targetYear === selectedYear;
         }
-        return true;
-      }
+        if (selectedTimeframe === "Weekly") {
+          if (goal.mode === "connected" && goal.targetYear) {
+            return goal.targetYear === activeWeekInfo.year;
+          }
+          return true;
+        }
+        if (selectedTimeframe === "Daily") {
+          if (goal.mode === "connected" && goal.targetYear) {
+            return goal.targetYear === dailyYear;
+          }
+          return true;
+        }
 
-      return true;
-    });
-  }, [
-    goals,
-    searchQuery,
-    selectedTimeframe,
-    selectedYear,
-    activeWeekInfo.year,
-    selectedDailyDate,
-  ]);
+        return true;
+      });
+    },
+    [
+      searchQuery,
+      selectedTimeframe,
+      selectedYear,
+      activeWeekInfo.year,
+      selectedDailyDate,
+    ]
+  );
+
+  const filteredGoals = useMemo(
+    () => filterGoalList(goals),
+    [filterGoalList, goals]
+  );
+
+  const filteredArchivedGoals = useMemo(
+    () => filterGoalList(archivedGoals),
+    [filterGoalList, archivedGoals]
+  );
 
   const periodContext = useMemo(
     () => ({
@@ -270,13 +294,29 @@ export const GoalList = ({ onEdit }) => {
     [filteredGoals, periodContext]
   );
 
-  const completedGoals = useMemo(
-    () =>
-      filteredGoals.filter((g) =>
-        isGoalCompletedForContext(g, periodContext)
-      ),
-    [filteredGoals, periodContext]
-  );
+  const completedGoals = useMemo(() => {
+    const recurringDone = filteredGoals.filter((g) =>
+      isGoalCompletedForContext(g, periodContext)
+    );
+    const seen = new Set(recurringDone.map((g) => g.id));
+    const combined = [
+      ...recurringDone,
+      ...filteredArchivedGoals.filter((g) => !seen.has(g.id)),
+    ];
+    return [...combined].sort((a, b) => {
+      const aTime = new Date(a.completedAt || a.createdAt || 0).getTime();
+      const bTime = new Date(b.completedAt || b.createdAt || 0).getTime();
+      return bTime - aTime;
+    });
+  }, [filteredGoals, filteredArchivedGoals, periodContext]);
+
+  const handleToggleArchive = () => {
+    const nextOpen = !isArchiveOpen;
+    setIsArchiveOpen(nextOpen);
+    if (nextOpen && !isArchivedLoaded) {
+      fetchArchivedGoals(true);
+    }
+  };
 
   const handleDragStart = (event) => {
     setActiveId(event.active.id);
@@ -457,7 +497,7 @@ export const GoalList = ({ onEdit }) => {
         {/* Inbox Column - Sticky */}
         <div
           data-tour="inbox"
-          className="w-full lg:w-[280px] shrink-0 lg:sticky lg:top-32 lg:max-h-[calc(100vh-140px)] overflow-y-auto custom-scrollbar pr-1"
+          className="w-full lg:w-[280px] shrink-0 lg:sticky lg:top-28"
         >
           <SortableGoalColumn
             periodId={UNASSIGNED_PERIOD}
@@ -465,12 +505,13 @@ export const GoalList = ({ onEdit }) => {
             goals={unassignedGoals}
             onEdit={onEdit}
             activeId={activeId}
-            className="w-full shadow-2xl shadow-black/50 border-lime-500/50"
+            className="w-full shadow-2xl shadow-black/50 border-lime-500/50 lg:max-h-[calc(100vh-8.5rem)]"
+            listClassName="lg:overflow-y-auto custom-scrollbar lg:pr-1"
           />
         </div>
 
         {/* Period Columns - Grid */}
-        <div className="flex-1 w-full flex flex-col gap-6">
+        <div className="flex-1 min-w-0 w-full flex flex-col gap-6">
           {renderPeriodToolbar()}
 
           {filteredGoals.length === 0 && selectedTimeframe !== "Yearly" ? (
@@ -518,37 +559,79 @@ export const GoalList = ({ onEdit }) => {
               })}
             </div>
           )}
+        </div>
+      </div>
 
-          {/* Completed Section Area */}
-          {completedGoals.length > 0 && (
-            <div className="mt-12 pt-8 border-t border-white/5 md:px-4 lg:px-8">
-              <div className="flex items-center gap-3 mb-6 px-1">
-                <div className="p-2 rounded-xl bg-white/5 border border-white/10 text-gray-500">
-                  <Trash2 size={16} />
-                </div>
-                <div className="flex flex-col">
-                  <h2 className="text-sm font-bold text-white tracking-tight">
-                    {t("goal_list.completed_title")}
-                  </h2>
-                  <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest leading-none mt-1">
-                    {t("goal_list.completed_desc")}
-                  </p>
-                </div>
-                <div className="flex-grow h-px bg-white/5 ml-4" />
-                <span className="text-[11px] text-gray-600 font-bold px-3 py-1 rounded-full bg-white/5 border border-white/5">
-                  {completedGoals.length} {t("goal_list.completed_badge")}
-                </span>
-              </div>
+      {/* Completed Section Area - Full Width & Lazy-Paginated */}
+      {(completedGoals.length > 0 || archivedTotalCount > 0) && (
+        <div className="mt-8 pt-8 pb-8 border-t border-white/5 relative z-10 w-full">
+          <div className="flex flex-wrap items-center gap-3 mb-6 px-1">
+            <div className="p-2 rounded-xl bg-white/5 border border-white/10 text-gray-500">
+              <Trash2 size={16} />
+            </div>
+            <div className="flex flex-col">
+              <h2 className="text-sm font-bold text-white tracking-tight">
+                {t("goal_list.completed_title")}
+              </h2>
+              <p className="text-[10px] text-gray-500 font-bold uppercase tracking-widest leading-none mt-1">
+                {t("goal_list.completed_desc")}
+              </p>
+            </div>
+            <div className="flex-grow h-px bg-white/5 ml-4 hidden sm:block" />
+            <div className="flex items-center gap-2 ml-auto">
+              <span className="text-[11px] text-gray-500 font-bold px-3 py-1 rounded-full bg-white/5 border border-white/5 shrink-0">
+                {isArchivedLoaded ? completedGoals.length : archivedTotalCount}{" "}
+                {t("goal_list.completed_badge")}
+              </span>
+              {archivedTotalCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleToggleArchive}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full bg-white/5 hover:bg-lime-300/15 border border-white/10 hover:border-lime-300/30 text-gray-300 hover:text-lime-300 transition-all cursor-pointer shrink-0"
+                >
+                  <span>
+                    {isArchiveOpen
+                      ? t("goal_list.hide_archive")
+                      : t("goal_list.show_archive")}
+                  </span>
+                  <ChevronDown
+                    size={13}
+                    className={`transition-transform duration-200 ${
+                      isArchiveOpen ? "rotate-180" : ""
+                    }`}
+                  />
+                </button>
+              )}
+            </div>
+          </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-                {completedGoals.map((goal) => (
-                  <GoalCard key={goal.id} goal={goal} onEdit={onEdit} />
-                ))}
-              </div>
+          {isArchiveOpen && completedGoals.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-4">
+              {completedGoals.map((goal) => (
+                <GoalCard key={goal.id} goal={goal} onEdit={onEdit} />
+              ))}
+            </div>
+          )}
+
+          {isArchiveOpen && isArchivedLoading && (
+            <div className="py-6 text-center text-xs font-bold text-gray-500">
+              {t("goal_list.loading_archive")}
+            </div>
+          )}
+
+          {isArchiveOpen && hasMoreArchived && !isArchivedLoading && (
+            <div className="mt-6 flex justify-center">
+              <button
+                type="button"
+                onClick={() => fetchArchivedGoals(false)}
+                className="px-5 py-2.5 rounded-2xl bg-white/5 hover:bg-lime-300/15 border border-white/10 hover:border-lime-300/30 text-xs font-bold text-gray-300 hover:text-lime-300 transition-all cursor-pointer"
+              >
+                {t("goal_list.load_more_archive")}
+              </button>
             </div>
           )}
         </div>
-      </div>
+      )}
 
       <DragOverlay>
         {activeGoal ? (
