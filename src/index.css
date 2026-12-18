@@ -424,3 +424,23 @@ html.light img.mix-blend-screen {
 html.light .text-neutral-100\/80 {
   color: #14261a !important;
 }
+
+/* Goal form: slides up as a bottom sheet on phones */
+@keyframes sheetUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+.animate-sheet-up {
+  animation: sheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+@media (min-width: 40rem) {
+  .sm\:animate-none {
+    animation: none;
+  }
+}

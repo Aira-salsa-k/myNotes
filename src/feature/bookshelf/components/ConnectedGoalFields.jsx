@@ -24,7 +24,7 @@ const StepToggleCard = ({
   children,
 }) => {
   return (
-    <div className="flex items-stretch gap-3">
+    <div className="flex items-stretch gap-2.5 sm:gap-3">
       {/* Left Stepper Rail (Outside Card — Never Bleeds Behind Inputs) */}
       <div className="flex flex-col items-center shrink-0 pt-0.5">
         <div
@@ -47,7 +47,7 @@ const StepToggleCard = ({
 
       {/* Right Step Card */}
       <div
-        className={`flex-1 min-w-0 rounded-2xl border p-4 mb-3 transition-all ${
+        className={`flex-1 min-w-0 rounded-2xl border p-3.5 sm:p-4 mb-3 transition-all ${
           enabled
             ? "bg-white/[0.03] border-white/10"
             : "bg-white/[0.01] border-white/5"
@@ -56,7 +56,7 @@ const StepToggleCard = ({
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 flex-wrap min-w-0">
             <span
-              className={`text-xs font-bold tracking-tight ${
+              className={`text-sm sm:text-xs font-bold tracking-tight ${
                 enabled ? "text-white" : "text-gray-500"
               }`}
             >
@@ -94,7 +94,7 @@ const StepToggleCard = ({
 
         {enabled && <div className="mt-3.5 space-y-3">{children}</div>}
         {error && (
-          <p className="mt-2 text-[11px] font-semibold text-red-400">{error}</p>
+          <p className="mt-2 text-xs sm:text-[11px] font-semibold text-red-400">{error}</p>
         )}
       </div>
     </div>
@@ -160,17 +160,23 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
   };
 
   const inputClass =
-    "w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all";
+    "w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all";
+
+  // Option chips: 40px+ touch targets on phones, compact on desktop
+  const chipBase =
+    "rounded-xl border font-bold transition-all text-xs sm:text-[11px] min-h-10 sm:min-h-0";
+  const subLabelClass =
+    "text-[11px] sm:text-[10px] font-bold text-gray-500 uppercase tracking-[0.08em] mb-2 sm:mb-1.5";
 
   return (
     <div className="space-y-4">
-      <p className="text-xs text-gray-400 leading-relaxed bg-lime-300/10 border border-lime-300/20 rounded-2xl px-3.5 py-3">
+      <p className="text-[13px] sm:text-xs text-gray-400 leading-relaxed bg-lime-300/10 border border-lime-300/20 rounded-2xl px-3.5 py-3">
         {t("goal.mode_connected_desc")}
       </p>
 
       {/* Target Year Selector */}
       <div className="flex items-center justify-between bg-white/5 border border-white/10 rounded-2xl px-4 py-2.5">
-        <span className="text-xs font-bold text-gray-400 uppercase tracking-wider">
+        <span className="text-xs font-bold text-gray-400 uppercase tracking-[0.08em]">
           {t("goal.target_year")}
         </span>
         <div className="flex items-center gap-2">
@@ -179,11 +185,11 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             onClick={() =>
               updateField({ targetYear: Math.max(2020, data.targetYear - 1) })
             }
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 transition-colors"
+            className="p-2 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 transition-colors"
           >
             <ChevronLeft size={14} />
           </button>
-          <span className="px-3.5 py-1 rounded-lg bg-lime-300/10 border border-lime-300/20 text-lime-300 text-xs font-black min-w-[64px] text-center">
+          <span className="px-3.5 py-1.5 sm:py-1 rounded-lg bg-lime-300/10 border border-lime-300/20 text-lime-300 text-sm sm:text-xs font-black tabular-nums min-w-[64px] text-center">
             {data.targetYear}
           </span>
           <button
@@ -191,7 +197,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             onClick={() =>
               updateField({ targetYear: Math.min(2100, data.targetYear + 1) })
             }
-            className="p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 transition-colors"
+            className="p-2 sm:p-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-gray-400 hover:text-white border border-white/10 transition-colors"
           >
             <ChevronRight size={14} />
           </button>
@@ -221,7 +227,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             placeholder={t("goal.desc_placeholder")}
             value={data.description}
             onChange={(e) => updateField({ description: e.target.value })}
-            className={`${inputClass} text-xs resize-none`}
+            className={`${inputClass} leading-relaxed resize-none`}
           />
         </StepToggleCard>
 
@@ -262,7 +268,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
                 key={opt.id}
                 type="button"
                 onClick={() => updateNested("monthly", { scope: opt.id })}
-                className={`px-2 py-2 rounded-xl border text-[11px] font-bold text-center transition-all ${
+                className={`${chipBase} px-2 py-2 text-center leading-tight ${
                   data.monthly.scope === opt.id
                     ? "bg-lime-300/15 text-lime-300 border-lime-300/30"
                     : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"
@@ -282,7 +288,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
                     key={m}
                     type="button"
                     onClick={() => toggleCustomMonth(m)}
-                    className={`py-1.5 rounded-lg border text-[11px] font-bold transition-all ${
+                    className={`${chipBase} py-1.5 ${
                       selected
                         ? "bg-lime-300 text-black border-lime-300"
                         : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"
@@ -315,16 +321,16 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             className={inputClass}
           />
           <div>
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+            <p className={subLabelClass}>
               {t("goal.weekly_column")}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-4 sm:flex sm:flex-wrap gap-1.5">
               {weeklyColumns.map((col) => (
                 <button
                   key={col}
                   type="button"
                   onClick={() => updateNested("weekly", { period: col })}
-                  className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${
+                  className={`${chipBase} px-2.5 py-1.5 ${
                     data.weekly.period === col
                       ? "bg-lime-300/15 text-lime-300 border-lime-300/30"
                       : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"
@@ -354,16 +360,16 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             className={inputClass}
           />
           <div>
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1.5">
+            <p className={subLabelClass}>
               {t("goal.daily_column")}
             </p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-3 sm:flex sm:flex-wrap gap-1.5">
               {dailyColumns.map((col) => (
                 <button
                   key={col}
                   type="button"
                   onClick={() => updateNested("daily", { period: col })}
-                  className={`px-2.5 py-1.5 rounded-lg border text-[11px] font-bold transition-all ${
+                  className={`${chipBase} px-2.5 py-1.5 ${
                     data.daily.period === col
                       ? "bg-lime-300/15 text-lime-300 border-lime-300/30"
                       : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"

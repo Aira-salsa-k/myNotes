@@ -302,19 +302,25 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-[#1a1a1d] border border-white/10 rounded-3xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+      className="bg-[#1a1a1d] border border-white/10 border-b-0 sm:border-b rounded-t-3xl sm:rounded-3xl w-full max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
     >
+      {/* Grab handle (phones: the form is a bottom sheet) */}
+      <div
+        aria-hidden="true"
+        className="sm:hidden mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-white/15"
+      />
       {/* Fixed Header */}
-      <div className="px-6 pt-5 pb-4 border-b border-white/5 shrink-0 space-y-4">
+      <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-4 border-b border-white/5 shrink-0 space-y-3.5 sm:space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2.5">
+          <h2 className="text-lg font-bold tracking-tight text-white flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-lime-300" />
             <span>{editData ? t("goal.edit") : t("goal.new")}</span>
           </h2>
           <button
             type="button"
             onClick={onCloseEdit}
-            className="p-2 hover:bg-white/5 rounded-full transition-colors text-gray-400 hover:text-white"
+            aria-label={t("action.cancel")}
+            className="p-2 -mr-2 hover:bg-white/5 rounded-full transition-colors text-gray-400 hover:text-white"
           >
             <X size={20} />
           </button>
@@ -327,7 +333,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
               <button
                 type="button"
                 onClick={() => handleSwitchMode("connected")}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-2 min-h-10 py-2 px-3 rounded-xl text-xs sm:text-xs font-bold leading-tight transition-all ${
                   editorMode === "connected"
                     ? "bg-lime-300 text-black shadow-sm"
                     : "text-gray-400 hover:text-white"
@@ -339,7 +345,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
               <button
                 type="button"
                 onClick={() => handleSwitchMode("standalone")}
-                className={`flex items-center justify-center gap-2 py-2 px-3 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center justify-center gap-2 min-h-10 py-2 px-3 rounded-xl text-xs sm:text-xs font-bold leading-tight transition-all ${
                   editorMode === "standalone"
                     ? "bg-lime-300 text-black shadow-sm"
                     : "text-gray-400 hover:text-white"
@@ -360,7 +366,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             <button
               type="button"
               onClick={() => handleSwitchMode("standalone")}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-2 min-h-11 py-2.5 px-3 rounded-xl text-[13px] sm:text-xs font-bold leading-tight transition-all ${
                 editorMode === "standalone"
                   ? "bg-lime-300 text-black shadow-sm"
                   : "text-gray-400 hover:text-white"
@@ -372,7 +378,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             <button
               type="button"
               onClick={() => handleSwitchMode("connected")}
-              className={`flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs font-bold transition-all ${
+              className={`flex items-center justify-center gap-2 min-h-11 py-2.5 px-3 rounded-xl text-[13px] sm:text-xs font-bold leading-tight transition-all ${
                 editorMode === "connected"
                   ? "bg-lime-300 text-black shadow-sm"
                   : "text-gray-400 hover:text-white"
@@ -386,11 +392,11 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
       </div>
 
       {/* Scrollable Body */}
-      <div className="px-6 py-5 overflow-y-auto custom-scrollbar flex-1 space-y-5">
+      <div className="px-4 sm:px-6 py-5 overflow-y-auto overscroll-contain custom-scrollbar flex-1 space-y-6 sm:space-y-5">
         {/* Shared Category Picker */}
         <div>
           <div className="flex items-center justify-between mb-2.5">
-            <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider">
+            <label className="block text-xs font-bold text-gray-400 uppercase tracking-[0.08em]">
               {t("goal.category_label")}
             </label>
             <button
@@ -400,7 +406,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 setEditingCategoryId(null);
                 setNewCatName("");
               }}
-              className="text-[11px] text-lime-300 font-bold hover:underline"
+              className="-my-1.5 py-1.5 text-xs text-lime-300 font-bold hover:underline"
             >
               {isAddingCategory
                 ? t("goal.cancel_category")
@@ -415,7 +421,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 placeholder={t("goal.category_placeholder")}
                 value={newCatName}
                 onChange={(e) => setNewCatName(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-lime-300/40"
+                className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-gray-500 outline-none focus:border-lime-300/40"
               />
               <div className="flex flex-wrap gap-2">
                 {COLOR_OPTIONS.map((color) => (
@@ -423,7 +429,8 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                     key={color}
                     type="button"
                     onClick={() => setNewCatColor(color)}
-                    className={`w-6 h-6 rounded-full border-2 ${color} ${
+                    aria-label={color}
+                    className={`w-8 h-8 sm:w-6 sm:h-6 rounded-full border-2 ${color} ${
                       newCatColor === color
                         ? "border-white scale-110"
                         : "border-transparent"
@@ -449,7 +456,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 <button
                   type="button"
                   onClick={handleSaveCategory}
-                  className="bg-lime-300 text-black px-3.5 py-1.5 rounded-xl text-xs font-bold hover:bg-lime-400 transition-colors"
+                  className="bg-lime-300 text-black px-4 py-2.5 sm:px-3.5 sm:py-1.5 rounded-xl text-sm sm:text-xs font-bold hover:bg-lime-400 transition-colors"
                 >
                   {editingCategoryId
                     ? t("goal.save_changes")
@@ -465,7 +472,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 <button
                   type="button"
                   onClick={() => setActiveCategory(cat.name)}
-                  className={`px-3.5 py-2 rounded-xl border transition-all text-xs font-bold ${
+                  className={`px-3.5 py-2.5 sm:py-2 rounded-xl border transition-all text-[13px] sm:text-xs font-bold ${
                     activeCategory === cat.name
                       ? cat.color
                       : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"
@@ -479,7 +486,8 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                     e.stopPropagation();
                     startEditCategory(cat);
                   }}
-                  className="absolute -top-1.5 -right-1.5 p-1 rounded-full bg-black/80 text-white border border-white/20 opacity-0 group-hover:opacity-100 transition-opacity"
+                  aria-label={t("goal.save_changes")}
+                  className="absolute -top-2 -right-2 p-1.5 sm:p-1 rounded-full bg-black/80 text-white border border-white/20 opacity-100 pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 transition-opacity"
                 >
                   <Edit2 size={10} />
                 </button>
@@ -501,14 +509,14 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
         ) : (
           <>
             <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-gray-400 uppercase tracking-[0.08em] mb-2">
                 {t("goal.title_label")}
               </label>
               <input
                 type="text"
                 required
                 placeholder={t("goal.title_placeholder")}
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all"
+                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm font-medium text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all"
                 value={formData.title}
                 onChange={(e) =>
                   setFormData({ ...formData, title: e.target.value })
@@ -522,13 +530,13 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+              <label className="block text-xs font-bold text-gray-400 uppercase tracking-[0.08em] mb-2">
                 {t("goal.desc_label")}
               </label>
               <textarea
                 placeholder={t("goal.desc_placeholder")}
                 rows={3}
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all resize-none"
+                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm leading-relaxed text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all resize-none"
                 value={formData.description}
                 onChange={(e) =>
                   setFormData({ ...formData, description: e.target.value })
@@ -539,7 +547,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             {isExistingConnectedGoal ? (
               singleCardPeriodOptions.length > 1 && (
                 <div>
-                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                  <label className="block text-xs font-bold text-gray-400 uppercase tracking-[0.08em] mb-2">
                     {formData.timeframe === "Weekly"
                       ? t("goal.weekly_column")
                       : formData.timeframe === "Daily"
@@ -554,7 +562,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                         onClick={() =>
                           setFormData({ ...formData, period: col })
                         }
-                        className={`px-3 py-2 rounded-xl border transition-all text-xs font-bold ${
+                        className={`px-3.5 py-2.5 sm:px-3 sm:py-2 rounded-xl border transition-all text-[13px] sm:text-xs font-bold ${
                           (formData.period || UNASSIGNED_PERIOD) === col
                             ? "bg-lime-300/15 text-lime-300 border-lime-300/30"
                             : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"
@@ -568,7 +576,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
               )
             ) : (
               <div>
-                <label className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">
+                <label className="block text-xs font-bold text-gray-400 uppercase tracking-[0.08em] mb-2">
                   {t("goal.timeframe_label")}
                 </label>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -589,7 +597,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                             : UNASSIGNED_PERIOD,
                         });
                       }}
-                      className={`px-3 py-2.5 rounded-xl border transition-all text-xs font-bold text-center ${
+                      className={`px-3 py-3 sm:py-2.5 rounded-xl border transition-all text-[13px] sm:text-xs font-bold text-center ${
                         formData.timeframe === tf
                           ? "bg-lime-300/15 text-lime-300 border-lime-300/30"
                           : "bg-white/5 text-gray-400 border-white/10 hover:border-white/20"
@@ -621,21 +629,21 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
       </div>
 
       {/* Fixed Footer */}
-      <div className="px-6 py-4 border-t border-white/5 shrink-0 flex items-center gap-3">
+      <div className="px-4 sm:px-6 pt-3.5 sm:pt-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/5 shrink-0 flex items-center gap-3">
         <button
           type="button"
           onClick={onCloseEdit}
-          className="flex-1 px-4 py-3 rounded-xl font-bold text-sm text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+          className="flex-1 px-4 py-3.5 sm:py-3 rounded-xl font-bold text-sm text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
         >
           {t("action.cancel")}
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex-[1.5] px-4 py-3 rounded-xl font-bold text-sm text-black bg-lime-300 hover:bg-lime-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+          className="flex-[1.5] min-w-0 px-4 py-3.5 sm:py-3 rounded-xl font-bold text-sm text-black bg-lime-300 hover:bg-lime-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
         >
-          <Save size={17} />
-          <span>
+          <Save size={17} className="shrink-0" />
+          <span className="truncate">
             {editorMode === "connected"
               ? isExistingConnectedGoal
                 ? t("goal.update_connected")

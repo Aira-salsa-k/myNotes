@@ -4,6 +4,7 @@ import {
   TIMEFRAME_PERIODS,
   UNASSIGNED_PERIOD,
 } from "../stores/useGoalStore";
+import { mergeGoalLists } from "../stores/goal/createGoalCrudSlice";
 import { GoalCard } from "./GoalCard";
 import {
   ClipboardList,
@@ -20,7 +21,7 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
   TouchSensor,
   useSensor,
   useSensors,
@@ -169,6 +170,7 @@ export const GoalList = ({ onEdit }) => {
   const {
     goals,
     archivedGoals,
+    completedChainGoals,
     archivedTotalCount,
     hasMoreArchived,
     isArchivedLoading,
@@ -190,8 +192,11 @@ export const GoalList = ({ onEdit }) => {
   const [activeId, setActiveId] = React.useState(null);
   const [isArchiveOpen, setIsArchiveOpen] = React.useState(true);
 
+  // Mouse + Touch (not Pointer): a PointerSensor also fires for touch and
+  // starts a drag after 8px, which hijacks swipe-scrolling on tablets. The
+  // TouchSensor only drags after a long-press, so a swipe scrolls normally.
   const sensors = useSensors(
-    useSensor(PointerSensor, {
+    useSensor(MouseSensor, {
       activationConstraint: { distance: 8 },
     }),
     useSensor(TouchSensor, {
@@ -224,7 +229,7 @@ export const GoalList = ({ onEdit }) => {
   }, [selectedTimeframe]);
 
   const filterGoalList = React.useCallback(
-    (sourceList) => {
+    (sourceList, { inboxAcrossYears = false } = {}) => {
       const queryLower = searchQuery.toLowerCase();
       const dailyYear = parseDateKey(selectedDailyDate).getFullYear();
 
@@ -236,6 +241,16 @@ export const GoalList = ({ onEdit }) => {
 
         const matchesTimeframe = goal.timeframe === selectedTimeframe;
         if (!matchesSearch || !matchesTimeframe) return false;
+
+        // The Inbox is an unscheduled backlog, not tied to a year: unassigned
+        // monthly/weekly/daily goals stay visible after moving to another year.
+        if (
+          inboxAcrossYears &&
+          selectedTimeframe !== "Yearly" &&
+          (goal.period || UNASSIGNED_PERIOD) === UNASSIGNED_PERIOD
+        ) {
+          return true;
+        }
 
         if (selectedTimeframe === "Yearly") {
           return goal.targetYear === selectedYear;
@@ -269,13 +284,14 @@ export const GoalList = ({ onEdit }) => {
   );
 
   const filteredGoals = useMemo(
-    () => filterGoalList(goals),
+    () => filterGoalList(goals, { inboxAcrossYears: true }),
     [filterGoalList, goals]
   );
 
   const filteredArchivedGoals = useMemo(
-    () => filterGoalList(archivedGoals),
-    [filterGoalList, archivedGoals]
+    () =>
+      filterGoalList(mergeGoalLists(archivedGoals, completedChainGoals)),
+    [filterGoalList, archivedGoals, completedChainGoals]
   );
 
   const periodContext = useMemo(
@@ -506,7 +522,7 @@ export const GoalList = ({ onEdit }) => {
             onEdit={onEdit}
             activeId={activeId}
             className="w-full shadow-2xl shadow-black/50 border-lime-500/50 lg:max-h-[calc(100vh-8.5rem)]"
-            listClassName="lg:overflow-y-auto custom-scrollbar lg:pr-1"
+            listClassName="lg:overflow-y-auto lg:overscroll-contain custom-scrollbar lg:pr-1"
           />
         </div>
 

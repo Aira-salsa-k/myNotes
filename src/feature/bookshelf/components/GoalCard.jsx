@@ -139,7 +139,8 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
       ref={setNodeRef}
       style={{
         ...style,
-        touchAction: "none",
+        // Let the browser pan (scroll) on swipe; drag starts on long-press
+        touchAction: "manipulation",
       }}
       {...attributes}
       {...listeners}

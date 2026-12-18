@@ -153,7 +153,7 @@ export const CustomDatePicker = ({
         type="button"
         onClick={handleToggle}
         aria-expanded={isOpen}
-        className={`w-full flex items-center justify-between gap-2 bg-black/40 border rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+        className={`w-full flex items-center justify-between gap-2 bg-black/40 border rounded-xl px-3.5 py-3 sm:py-2.5 text-sm sm:text-xs font-bold transition-all cursor-pointer ${
           isOpen
             ? "border-lime-300/50 text-white"
             : "border-white/10 hover:border-white/20 text-white"
@@ -229,7 +229,7 @@ export const CustomDatePicker = ({
                     onChange(cell.key);
                     setIsOpen(false);
                   }}
-                  className={`h-8 rounded-lg text-xs font-bold tabular-nums transition-all ${
+                  className={`h-10 sm:h-8 rounded-lg text-sm sm:text-xs font-bold tabular-nums transition-all ${
                     isDisabled
                       ? "text-gray-600 opacity-30 cursor-not-allowed"
                       : isSelected
@@ -312,7 +312,7 @@ export const CustomTimePicker = ({
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        className={`w-full flex items-center justify-between gap-2 bg-black/40 border rounded-xl px-3.5 py-2.5 text-xs font-bold transition-all cursor-pointer ${
+        className={`w-full flex items-center justify-between gap-2 bg-black/40 border rounded-xl px-3.5 py-3 sm:py-2.5 text-sm sm:text-xs font-bold transition-all cursor-pointer ${
           isOpen
             ? "border-lime-300/50 text-white"
             : "border-white/10 hover:border-white/20 text-white"
@@ -346,7 +346,7 @@ export const CustomTimePicker = ({
                   onChange(preset);
                   setIsOpen(false);
                 }}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold tabular-nums border transition-all cursor-pointer ${
+                className={`px-3 py-2 sm:px-2.5 sm:py-1 rounded-lg text-xs sm:text-[11px] font-bold tabular-nums border transition-all cursor-pointer ${
                   value === preset
                     ? "bg-lime-300 text-black border-lime-300"
                     : "bg-white/5 text-gray-300 border-white/10 hover:border-white/20"
@@ -371,7 +371,7 @@ export const CustomTimePicker = ({
                       key={hour}
                       type="button"
                       onClick={() => handleSelectHour(hour)}
-                      className={`w-full py-1.5 rounded-lg text-xs font-bold tabular-nums transition-all cursor-pointer ${
+                      className={`w-full py-2.5 sm:py-1.5 rounded-lg text-sm sm:text-xs font-bold tabular-nums transition-all cursor-pointer ${
                         isActive
                           ? "bg-lime-300 text-black font-black"
                           : "text-gray-300 hover:bg-white/10"
@@ -396,7 +396,7 @@ export const CustomTimePicker = ({
                       key={minute}
                       type="button"
                       onClick={() => handleSelectMinute(minute)}
-                      className={`w-full py-1.5 rounded-lg text-xs font-bold tabular-nums transition-all cursor-pointer ${
+                      className={`w-full py-2.5 sm:py-1.5 rounded-lg text-sm sm:text-xs font-bold tabular-nums transition-all cursor-pointer ${
                         isActive
                           ? "bg-lime-300 text-black font-black"
                           : "text-gray-300 hover:bg-white/10"

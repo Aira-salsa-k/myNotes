@@ -49,7 +49,7 @@ const TEXT = {
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 
 const chipClass = (active) =>
-  `px-3 py-2 rounded-lg border transition-all text-[12px] font-bold ${
+  `px-3 py-2.5 sm:py-2 min-h-10 sm:min-h-0 rounded-xl border transition-all text-xs font-bold ${
     active
       ? "bg-lime-300/10 text-lime-300 border-lime-300/30"
       : "bg-white/5 text-gray-500 border-white/5 hover:border-white/10"
@@ -93,22 +93,40 @@ export const ReminderFields = ({ value, onChange }) => {
 
   return (
     <div>
-      <label className="flex items-center justify-between text-sm font-medium text-gray-400 mb-2 cursor-pointer">
-        {text.label}
-        <input
-          type="checkbox"
-          checked={value.enabled}
-          onChange={(e) => {
-            update({ enabled: e.target.checked });
-            if (e.target.checked) askPermission();
+      <div className="flex items-center justify-between gap-3 mb-2.5">
+        <span
+          id="reminder-label"
+          className="text-xs font-bold text-gray-400 uppercase tracking-[0.08em]"
+        >
+          {text.label}
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={Boolean(value.enabled)}
+          aria-labelledby="reminder-label"
+          onClick={() => {
+            const next = !value.enabled;
+            update({ enabled: next });
+            if (next) askPermission();
           }}
-          className="w-4 h-4 accent-lime-300"
-        />
-      </label>
+          className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full p-0.5 transition-colors duration-200 cursor-pointer ${
+            value.enabled ? "bg-lime-300" : "bg-white/10 border border-white/10"
+          }`}
+        >
+          <span
+            className={`pointer-events-none inline-block h-5 w-5 rounded-full shadow-sm transition-transform duration-200 ${
+              value.enabled
+                ? "translate-x-5 bg-black"
+                : "translate-x-0 bg-gray-400"
+            }`}
+          />
+        </button>
+      </div>
 
       {value.enabled && (
-        <div className="bg-white/5 border border-white/10 rounded-xl p-3 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-2">
+        <div className="bg-white/5 border border-white/10 rounded-2xl p-3.5 flex flex-col gap-3.5">
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
             {Object.entries(text.types).map(([type, label]) => (
               <button
                 key={type}
@@ -123,7 +141,7 @@ export const ReminderFields = ({ value, onChange }) => {
 
           {value.type === "date" && (
             <div className="flex flex-col gap-1.5">
-              <span className="text-[10px] font-bold text-gray-400 uppercase">
+              <span className="text-[11px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-[0.08em]">
                 {text.date}
               </span>
               <CustomDatePicker
@@ -136,7 +154,7 @@ export const ReminderFields = ({ value, onChange }) => {
           )}
 
           {value.type === "days" && (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="grid grid-cols-7 gap-1 sm:flex sm:flex-wrap sm:gap-1.5">
               {DAY_ORDER.map((day) => (
                 <button
                   key={day}
@@ -155,7 +173,7 @@ export const ReminderFields = ({ value, onChange }) => {
           )}
 
           <div className="flex flex-col gap-1.5">
-            <span className="text-[10px] font-bold text-gray-400 uppercase">
+            <span className="text-[11px] sm:text-[10px] font-bold text-gray-400 uppercase tracking-[0.08em]">
               {text.time}
             </span>
             <CustomTimePicker
@@ -166,7 +184,7 @@ export const ReminderFields = ({ value, onChange }) => {
           </div>
 
           {permission !== "granted" && (
-            <p className="text-[11px] text-amber-300">
+            <p className="text-xs sm:text-[11px] leading-relaxed text-amber-300">
               {text[permission]}{" "}
               {permission === "default" && (
                 <button type="button" onClick={askPermission} className="font-bold underline">
@@ -180,8 +198,8 @@ export const ReminderFields = ({ value, onChange }) => {
               {text.test}
             </button>
           )}
-          {testResult && <p className="text-[11px] text-gray-300">{testResult}</p>}
-          <p className="text-[10px] text-gray-500">{text.note}</p>
+          {testResult && <p className="text-xs sm:text-[11px] leading-relaxed text-gray-300">{testResult}</p>}
+          <p className="text-[11px] sm:text-[10px] leading-relaxed text-gray-500">{text.note}</p>
         </div>
       )}
     </div>

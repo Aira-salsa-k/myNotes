@@ -152,14 +152,24 @@ export const NotificationCenter = ({ onOpenGoal }) => {
   const buttonRef = useRef(null);
   const panelRef = useRef(null);
   // The navbar clips overflow, so the panel is portaled and fixed-positioned
-  const [anchor, setAnchor] = useState({ top: 0, right: 16 });
+  const [anchor, setAnchor] = useState({ top: 0, right: 16, maxHeight: 600 });
 
   const updateAnchor = () => {
     const rect = buttonRef.current?.getBoundingClientRect();
     if (!rect) return;
+    const margin = 16;
+    // Panel is min(100vw - 2rem, 380px) wide: keep its left edge on screen
+    // (on phones the bell sits mid-navbar, so right-aligning to it pushed
+    // the panel off the left side).
+    const panelWidth = Math.min(window.innerWidth - margin * 2, 380);
+    const maxRight = Math.max(margin, window.innerWidth - margin - panelWidth);
+    const top = rect.bottom + 8;
+    // visualViewport excludes the mobile browser's toolbars
+    const viewportHeight = window.visualViewport?.height || window.innerHeight;
     setAnchor({
-      top: rect.bottom + 8,
-      right: Math.max(16, window.innerWidth - rect.right),
+      top,
+      right: Math.min(Math.max(margin, window.innerWidth - rect.right), maxRight),
+      maxHeight: Math.max(240, viewportHeight - top - margin),
     });
   };
 
@@ -211,7 +221,9 @@ export const NotificationCenter = ({ onOpenGoal }) => {
     document.addEventListener("keydown", onKey);
     window.addEventListener("resize", updateAnchor);
     window.addEventListener("scroll", updateAnchor, true);
+    window.visualViewport?.addEventListener("resize", updateAnchor);
     return () => {
+      window.visualViewport?.removeEventListener("resize", updateAnchor);
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
       window.removeEventListener("resize", updateAnchor);
@@ -313,11 +325,17 @@ export const NotificationCenter = ({ onOpenGoal }) => {
           <div
             ref={panelRef}
             onClick={(e) => e.stopPropagation()}
-            style={{ top: anchor.top, right: anchor.right }}
-            className="fixed w-[calc(100vw-2rem)] max-w-[380px] z-[110] rounded-3xl bg-[#1a1a1d] border border-white/10 shadow-2xl overflow-hidden font-normal text-left"
+            style={{
+              top: anchor.top,
+              right: anchor.right,
+              maxHeight: anchor.maxHeight,
+            }}
+            className="fixed w-[calc(100vw-2rem)] max-w-[380px] z-[110] rounded-3xl bg-[#1a1a1d] border border-white/10 shadow-2xl overflow-hidden font-normal text-left flex flex-col"
           >
+            {/* Fixed header + scrollable rest, so nothing is cut off on
+                short (phone) screens */}
             {/* Header */}
-            <div className="px-4 pt-4 pb-3 border-b border-white/5 flex items-center justify-between gap-2">
+            <div className="shrink-0 px-4 pt-4 pb-3 border-b border-white/5 flex items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-white">{text.title}</h3>
               <button
                 type="button"
@@ -329,6 +347,7 @@ export const NotificationCenter = ({ onOpenGoal }) => {
               </button>
             </div>
 
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain custom-scrollbar">
             {/* Tabs */}
             <div className="px-4 pt-3">
               <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-white/5 border border-white/10">
@@ -366,7 +385,7 @@ export const NotificationCenter = ({ onOpenGoal }) => {
             </div>
 
             {/* Body */}
-            <div className="max-h-[320px] overflow-y-auto custom-scrollbar px-2 py-2">
+            <div className="sm:max-h-[320px] sm:overflow-y-auto overscroll-contain custom-scrollbar px-2 py-2">
               {tab === "inbox" ? (
                 items.length === 0 ? (
                   <p className="px-3 py-8 text-center text-xs text-gray-500">
@@ -582,6 +601,7 @@ export const NotificationCenter = ({ onOpenGoal }) => {
                 </p>
               )}
               <p className="text-[10px] text-gray-600">{text.openOnly}</p>
+            </div>
             </div>
           </div>,
           document.body,

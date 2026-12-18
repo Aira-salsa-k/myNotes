@@ -72,6 +72,21 @@ export const createGoalCrudSlice = (set, get) => ({
 
   isGoalDeleted: (id) => get().deletedGoalIds.has(id),
 
+  /** Finds a goal locally (any list) or, failing that, reads it from Firestore. */
+  findGoalById: async (id) => {
+    const local = get()
+      .getAllKnownGoals()
+      .find((g) => g.id === id);
+    if (local) return local;
+    try {
+      const snap = await getDoc(doc(db, "goals", id));
+      return snap.exists() ? { id: snap.id, ...snap.data() } : null;
+    } catch (error) {
+      console.error("Error loading goal:", error);
+      return null;
+    }
+  },
+
   markGoalsDeleted: (ids = []) => {
     if (ids.length === 0) return;
     set((state) => {
@@ -535,9 +550,7 @@ export const createGoalCrudSlice = (set, get) => ({
   },
 
   toggleGoalStatus: async (id) => {
-    const goal = get()
-      .getAllKnownGoals()
-      .find((g) => g.id === id);
+    const goal = await get().findGoalById(id);
     if (!goal) return;
 
     const newStatus = !goal.isComplete;

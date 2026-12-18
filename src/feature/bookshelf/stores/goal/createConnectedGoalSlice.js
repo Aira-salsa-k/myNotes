@@ -582,7 +582,10 @@ export const createConnectedGoalSlice = (set, get) => ({
   },
 
   toggleGoalCompletionForContext: async (id, explicitPeriodKey) => {
-    const goal = get().goals.find((g) => g.id === id);
+    // Completed goals are no longer in the active `goals` list (they live in
+    // the archive / completed-chain lists), so look in every known list —
+    // otherwise un-checking a completed goal silently does nothing.
+    const goal = await get().findGoalById(id);
     if (!goal) return;
 
     if (goal.recurrence === "weekly" || goal.recurrence === "daily") {
