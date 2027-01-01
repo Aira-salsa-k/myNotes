@@ -384,6 +384,7 @@ export const createGoalCrudSlice = (set, get) => ({
     set({
       goals: [],
       deletedGoalIds: new Set(),
+      lastCompleted: null,
       completedChainGoals: [],
       unsubscribeCompletedChain: null,
       completedCounts: {},
@@ -472,7 +473,7 @@ export const createGoalCrudSlice = (set, get) => ({
       completedChainGoals: state.completedChainGoals.map(applyPatch),
     }));
 
-    usePomodoroStore.getState().syncGoalWithSessions(id, finalUpdatedGoal);
+    usePomodoroStore.getState().syncGoalWithSessions(id, finalUpdatedGoal, currentGoal);
 
     try {
       const batch = writeBatch(db);

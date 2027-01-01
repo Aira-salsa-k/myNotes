@@ -1,27 +1,11 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useRoutineStore } from "../stores/useRoutineStore";
-import { useGoalStore } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
-import { Plus, CheckCircle, Circle, Trash2, CalendarDays, TrendingUp, GripVertical, ChevronLeft, ChevronRight, Edit2, X, Check, Link2 } from "lucide-react";
+import { CalendarDays, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import { LoadingState } from "./LoadingState";
-import {
-  DndContext,
-  closestCenter,
-  KeyboardSensor,
-  PointerSensor,
-  TouchSensor,
-  useSensor,
-  useSensors,
-  DragOverlay,
-} from "@dnd-kit/core";
-import {
-  arrayMove,
-  SortableContext,
-  sortableKeyboardCoordinates,
-  verticalListSortingStrategy,
-  useSortable
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { RoutineList } from "./RoutineList";
+import { ConsistencyLegend, RoutineStats } from "./RoutineStats";
+import { getHeatClass, isWeeklyRoutine } from "../utils/routine";
 
 const formatDate = (date) => {
   const y = date.getFullYear();
@@ -35,141 +19,13 @@ const parseDateString = (dateStr) => {
   return new Date(y, m - 1, d);
 };
 
-const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine, dateString, updateRoutine, onJumpToGoal }) => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [editTitle, setEditTitle] = useState(routine.title);
-  
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: routine.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    zIndex: isDragging ? 50 : 1,
-    opacity: isDragging ? 0.5 : 1,
-  };
-
-  const handleSave = () => {
-    if(editTitle.trim() && editTitle !== routine.title) {
-      updateRoutine(routine.id, editTitle);
-    }
-    setIsEditing(false);
-  }
-
-  const handleDelete = () => {
-    if(window.confirm("Apakah Anda yakin ingin menghapus rutinitas ini?")) {
-      deleteRoutine(routine.id);
-    }
-  }
-
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      className={`group flex items-center justify-between p-4 rounded-2xl border transition-all ${
-        isCompleted
-          ? "bg-lime-500/5 border-lime-500/20"
-          : "bg-white/5 border-white/10 hover:bg-white/10"
-      }`}
-    >
-      <div className="flex items-center gap-3 flex-1 min-w-0">
-        <div 
-          {...attributes} 
-          {...listeners} 
-          className="cursor-grab active:cursor-grabbing text-gray-500 hover:text-lime-300 opacity-40 lg:opacity-0 lg:group-hover:opacity-40 transition-opacity p-1 touch-none"
-        >
-          <GripVertical size={16} />
-        </div>
-        
-        <button
-          onClick={() => toggleRoutineStatus(routine.id, dateString)}
-          className={`transition-colors flex-shrink-0 ${
-            isCompleted ? "text-lime-400" : "text-gray-500 group-hover:text-lime-400"
-          }`}
-        >
-          {isCompleted ? <CheckCircle size={24} /> : <Circle size={24} />}
-        </button>
-        
-        {isEditing ? (
-           <div className="flex items-center gap-2 flex-1">
-             <input 
-               autoFocus
-               value={editTitle}
-               onChange={(e) => setEditTitle(e.target.value)}
-               onKeyDown={(e) => { if(e.key === 'Enter') handleSave(); if(e.key === 'Escape') setIsEditing(false); }}
-               className="flex-1 bg-black/50 border border-lime-500/30 rounded-lg px-3 py-1 text-sm text-white focus:outline-none focus:border-lime-400"
-             />
-             <button onClick={handleSave} className="text-lime-400 hover:text-lime-300"><Check size={16}/></button>
-             <button onClick={() => { setIsEditing(false); setEditTitle(routine.title); }} className="text-gray-400 hover:text-white"><X size={16}/></button>
-           </div>
-        ) : (
-          <div className="flex flex-col min-w-0">
-            <span
-              onDoubleClick={() => setIsEditing(true)}
-              className={`font-bold text-sm truncate ${
-                isCompleted ? "text-gray-400 line-through" : "text-white"
-              }`}
-            >
-              {routine.title}
-            </span>
-            {routine.linkedGoalTitle && (
-              <button
-                type="button"
-                onClick={() => onJumpToGoal?.(routine)}
-                className="inline-flex items-center gap-1 w-max max-w-full text-[10px] font-bold text-lime-300/80 hover:text-lime-300 transition-colors mt-0.5 truncate"
-                title={routine.linkedGoalTitle}
-              >
-                <Link2 size={10} className="shrink-0" />
-                <span className="truncate">{routine.linkedGoalTitle}</span>
-              </button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {!isEditing && (
-        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all ml-2">
-          <button
-            onClick={() => setIsEditing(true)}
-            className="p-2 text-gray-600 hover:text-lime-400 hover:bg-lime-400/10 rounded-xl"
-            title="Edit Rutinitas"
-          >
-            <Edit2 size={16} />
-          </button>
-          <button
-            onClick={handleDelete}
-            className="p-2 text-gray-600 hover:text-red-400 hover:bg-red-400/10 rounded-xl"
-            title="Hapus Rutinitas"
-          >
-            <Trash2 size={16} />
-          </button>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export const DailyRoutine = () => {
-  const { routines, routineLogs, isLoading, addRoutine, deleteRoutine, toggleRoutineStatus, updateRoutine, setRoutines } = useRoutineStore();
-  const setSelectedTimeframe = useGoalStore((state) => state.setSelectedTimeframe);
-  const setSelectedYear = useGoalStore((state) => state.setSelectedYear);
-  const setCurrentView = useGoalStore((state) => state.setCurrentView);
-  const goals = useGoalStore((state) => state.goals);
-
-  const handleJumpToGoal = (routine) => {
-    const linkedGoal = goals.find((g) => g.id === routine.linkedGoalId);
-    if (linkedGoal?.targetYear) setSelectedYear(linkedGoal.targetYear);
-    setSelectedTimeframe("Yearly");
-    setCurrentView("planner");
-  };
+  const { routines, routineLogs, isLoading, isHistoryLoading, ensureLogs } = useRoutineStore();
+  const dailyRoutines = useMemo(
+    () => routines.filter((r) => !isWeeklyRoutine(r)),
+    [routines]
+  );
   const { t, language } = useLanguageStore();
-  const [newRoutine, setNewRoutine] = useState("");
   
   // Selected Date for checking off routines (defaults to today)
   const todayDate = new Date();
@@ -181,6 +37,12 @@ export const DailyRoutine = () => {
   const [viewDate, setViewDate] = useState(
     () => new Date(todayDate.getFullYear(), todayDate.getMonth(), 1)
   );
+
+  // Bulan lama baru dimuat saat dibuka di kalender
+  const viewMonthKey = formatDate(viewDate);
+  useEffect(() => {
+    ensureLogs(viewMonthKey);
+  }, [ensureLogs, viewMonthKey]);
 
   const selectDateAndSyncMonth = (nextDate) => {
     setSelectedDate(nextDate);
@@ -216,38 +78,6 @@ export const DailyRoutine = () => {
     selectDateAndSyncMonth(new Date());
   };
 
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
-    useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 200,
-        tolerance: 6,
-      },
-    }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    })
-  );
-
-  const handleDragEnd = (event) => {
-    const { active, over } = event;
-    if (!over) return;
-
-    if (active.id !== over.id) {
-      const oldIndex = routines.findIndex((r) => r.id === active.id);
-      const newIndex = routines.findIndex((r) => r.id === over.id);
-      setRoutines(arrayMove(routines, oldIndex, newIndex));
-    }
-  };
-
-  const handleAdd = (e) => {
-    e.preventDefault();
-    if (newRoutine.trim()) {
-      addRoutine(newRoutine);
-      setNewRoutine("");
-    }
-  };
-
   // Monthly stats for viewDate
   const currentYear = viewDate.getFullYear();
   const currentMonth = viewDate.getMonth();
@@ -258,12 +88,12 @@ export const DailyRoutine = () => {
   });
 
   const getDayStats = (dateStr) => {
-    if (routines.length === 0) return { percent: 0, completed: 0, total: 0 };
-    const routineIds = new Set(routines.map((r) => r.id));
+    if (dailyRoutines.length === 0) return { percent: 0, completed: 0, total: 0 };
+    const routineIds = new Set(dailyRoutines.map((r) => r.id));
     const completed = routineLogs.filter(
       (log) => log.date === dateStr && routineIds.has(log.routineId)
     ).length;
-    const total = routines.length;
+    const total = dailyRoutines.length;
     return {
       percent: Math.round((completed / total) * 100),
       completed,
@@ -289,7 +119,7 @@ export const DailyRoutine = () => {
     const month = viewDate.getMonth();
     const totalDays = new Date(year, month + 1, 0).getDate();
 
-    const mapped = routines.map((routine) => {
+    const mapped = dailyRoutines.map((routine) => {
       const completedDays = routineLogs.filter((log) => {
         if (log.routineId !== routine.id) return false;
         const logDate = parseDateString(log.date);
@@ -299,38 +129,17 @@ export const DailyRoutine = () => {
       const percent =
         totalDays > 0 ? Math.round((completedDays / totalDays) * 100) : 0;
 
-      // Dynamic colors based on consistency level
-      let barColor = "bg-lime-500/20";
-      let textColor = "text-gray-500 font-bold";
-
-      if (percent === 100) {
-        barColor = "bg-lime-400 shadow-[0_0_8px_rgba(163,230,53,0.5)]";
-        textColor = "text-lime-300 font-black";
-      } else if (percent >= 75) {
-        barColor = "bg-lime-500/80";
-        textColor = "text-lime-400 font-bold";
-      } else if (percent >= 50) {
-        barColor = "bg-lime-500/50";
-        textColor = "text-lime-500/80 font-bold";
-      } else if (percent >= 25) {
-        barColor = "bg-lime-500/30";
-        textColor = "text-lime-600/70 font-semibold";
-      } else {
-        barColor = "bg-white/10";
-        textColor = "text-gray-500 font-medium";
-      }
-
       return {
-        ...routine,
-        completedDays,
+        id: routine.id,
+        title: routine.title,
+        done: completedDays,
+        total: totalDays,
         percent,
-        barColor,
-        textColor,
       };
     });
 
     return [...mapped].sort((a, b) => b.percent - a.percent);
-  }, [routines, routineLogs, viewDate]);
+  }, [dailyRoutines, routineLogs, viewDate]);
 
   if (isLoading) {
     return <LoadingState message="Menyiapkan Rutinitas" />;
@@ -385,65 +194,19 @@ export const DailyRoutine = () => {
               </div>
             </div>
 
-            {/* Routine List */}
-            <DndContext
-              sensors={sensors}
-              collisionDetection={closestCenter}
-              onDragEnd={handleDragEnd}
-            >
-              <div className="flex flex-col gap-3">
-                <SortableContext items={routines.map((r) => r.id)} strategy={verticalListSortingStrategy}>
-                  {routines.map((routine) => {
-                    const isCompleted = routineLogs.some(
-                      (log) => log.routineId === routine.id && log.date === selectedDateString
-                    );
-                    return (
-                      <RoutineItem 
-                        key={routine.id}
-                        routine={routine}
-                        isCompleted={isCompleted}
-                        toggleRoutineStatus={toggleRoutineStatus}
-                        deleteRoutine={deleteRoutine}
-                        dateString={selectedDateString}
-                        updateRoutine={updateRoutine}
-                        onJumpToGoal={handleJumpToGoal}
-                      />
-                    );
-                  })}
-                </SortableContext>
-
-                {routines.length === 0 && (
-                  <div className="text-center py-10 text-gray-500 font-medium text-sm border border-dashed border-white/10 rounded-2xl">
-                    {t("routine.empty")}
-                  </div>
-                )}
-              </div>
-            </DndContext>
-
-            {/* Add New Routine */}
-            <form onSubmit={handleAdd} className="mt-6 flex items-center gap-3">
-              <input
-                type="text"
-                value={newRoutine}
-                onChange={(e) => setNewRoutine(e.target.value)}
-                placeholder={t("routine.add_placeholder")}
-                className="flex-1 bg-white/5 border border-white/10 rounded-2xl px-5 py-4 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-500/50 transition-all focus:bg-white/10"
-              />
-              <button
-                type="submit"
-                disabled={!newRoutine.trim()}
-                className="bg-lime-400 text-black p-4 rounded-2xl hover:bg-lime-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                <Plus size={20} />
-              </button>
-            </form>
+            <RoutineList
+              items={dailyRoutines}
+              dateKey={selectedDateString}
+              placeholder={t("routine.add_placeholder")}
+              emptyText={t("routine.empty")}
+            />
           </div>
         </div>
 
         {/* Right Col: Monthly Report */}
         <div className="flex flex-col gap-6">
           <div className="bg-white/[0.02] border border-white/5 rounded-3xl p-6 shadow-xl backdrop-blur-xl h-full flex flex-col">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
+            <div className="flex flex-col md:flex-row md:flex-wrap md:items-center justify-between gap-4 mb-6">
               <h2 className="text-lg font-black text-white flex items-center gap-3">
                 <CalendarDays className="text-lime-400" size={20} />
                 {t("routine.report")}
@@ -461,7 +224,10 @@ export const DailyRoutine = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-7 gap-2">
+            <div
+              aria-busy={isHistoryLoading}
+              className={`grid grid-cols-7 gap-2 transition-opacity ${isHistoryLoading ? "opacity-40" : ""}`}
+            >
               {/* Day Headers */}
               {(language === "en" ? ["S", "M", "T", "W", "T", "F", "S"] : ["M", "S", "S", "R", "K", "J", "S"]).map((day, i) => (
                 <div key={i} className="text-[10px] font-bold text-gray-500 text-center mb-2">
@@ -481,13 +247,7 @@ export const DailyRoutine = () => {
                 const isCellSelected = dateStr === selectedDateString;
                 
                 // Determine color intensity based on percentage
-                let bgClass = "bg-white/5 border-white/5";
-                if (stats.percent > 0) {
-                  if (stats.percent === 100) bgClass = "bg-lime-400 border-lime-400 text-black";
-                  else if (stats.percent >= 75) bgClass = "bg-lime-500/70 border-lime-500/50";
-                  else if (stats.percent >= 50) bgClass = "bg-lime-500/40 border-lime-500/30";
-                  else bgClass = "bg-lime-500/20 border-lime-500/20";
-                }
+                const bgClass = getHeatClass(stats.percent);
 
                 return (
                   <button
@@ -517,45 +277,9 @@ export const DailyRoutine = () => {
               })}
             </div>
             
-            <div className="mt-auto pt-8 flex flex-col gap-2">
-              <p className="text-xs text-gray-400 font-bold uppercase tracking-widest text-center mb-2">{t("routine.consistency")}</p>
-              <div className="flex items-center justify-between text-[10px] text-gray-500 font-medium">
-                <span>0%</span>
-                <span>100%</span>
-              </div>
-              <div className="flex gap-1 h-3">
-                <div className="flex-1 rounded-sm bg-white/5"></div>
-                <div className="flex-1 rounded-sm bg-lime-500/20"></div>
-                <div className="flex-1 rounded-sm bg-lime-500/40"></div>
-                <div className="flex-1 rounded-sm bg-lime-500/70"></div>
-                <div className="flex-1 rounded-sm bg-lime-400"></div>
-              </div>
-            </div>
+            <ConsistencyLegend />
 
-            {/* Individual Routine Stats */}
-            {routines.length > 0 && (
-              <div className="mt-8 pt-6 border-t border-white/5 flex flex-col gap-4">
-                <h3 className="text-xs text-gray-400 font-bold uppercase tracking-widest">{t("routine.summary_title")}</h3>
-                <div className="flex flex-col gap-3 max-h-[200px] overflow-y-auto custom-scrollbar pr-2">
-                  {routineMonthlyStats.map(stat => (
-                    <div key={stat.id} className="flex flex-col gap-1.5">
-                      <div className="flex items-center justify-between text-xs">
-                        <span className="font-bold text-gray-300 truncate pr-2" title={stat.title}>{stat.title}</span>
-                        <span className={`text-xs whitespace-nowrap transition-all duration-300 ${stat.textColor}`}>
-                          {stat.completedDays} / {daysInMonth} <span className="ml-1">({stat.percent}%)</span>
-                        </span>
-                      </div>
-                      <div className="h-1.5 w-full bg-white/5 rounded-full overflow-hidden">
-                        <div 
-                          className={`h-full rounded-full transition-all duration-500 ${stat.barColor}`}
-                          style={{ width: `${stat.percent}%` }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
+            <RoutineStats stats={routineMonthlyStats} />
 
           </div>
         </div>

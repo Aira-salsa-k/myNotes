@@ -3,60 +3,90 @@ import {
   doc,
   setDoc,
   updateDoc,
-  onSnapshot,
+  getDocs,
   query,
   where,
   writeBatch,
 } from "firebase/firestore";
 import { db, auth } from "../../../../lib/firebase";
 import { useGoalStore } from "../useGoalStore";
+import { createDateHistory } from "../../utils/dateHistory";
 import { buildIsoDateForTarget, buildSessionPayload } from "./pomodoroUtils";
 
-export const createSessionSlice = (set, get) => ({
+const mapSession = (docSnap) => {
+  const data = docSnap.data();
+  const duration = Number(data.duration);
+  return {
+    id: docSnap.id,
+    ...data,
+    duration: Number.isFinite(duration) ? duration : 0,
+  };
+};
+
+export const createSessionSlice = (set, get) => {
+  const sessionHistory = createDateHistory({
+    name: "pomodoroSessions",
+    // Tanggal sesi disimpan sebagai waktu ISO (UTC), jadi batasnya tengah malam lokal
+    toBound: (dateKey) => {
+      const [y, m, d] = dateKey.split("-").map(Number);
+      return new Date(y, m - 1, d).toISOString();
+    },
+    mapDoc: mapSession,
+    update: (updater) =>
+      set((state) => ({ sessions: updater(state.sessions) })),
+    onLoading: (isSessionsLoading) => set({ isSessionsLoading }),
+  });
+  const goalLoads = new Map();
+
+  return {
   sessions: [],
   isSessionsLoading: true,
-  unsubscribeSessions: null,
 
   initializeSessions: () => {
     const user = auth.currentUser;
     if (!user) return;
 
-    const existingUnsub = get().unsubscribeSessions;
-    if (existingUnsub) existingUnsub();
+    goalLoads.clear();
+    sessionHistory.start(user.uid);
+  },
 
-    const q = query(
-      collection(db, "pomodoroSessions"),
-      where("userId", "==", user.uid)
-    );
-    const unsubscribe = onSnapshot(
-      q,
-      (snapshot) => {
-        const sessionsData = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          const parsedDuration = Number(data.duration);
-          return {
-            id: docSnap.id,
-            ...data,
-            duration: Number.isFinite(parsedDuration) ? parsedDuration : 0,
-          };
-        });
-        set({ sessions: sessionsData, isSessionsLoading: false });
-      },
-      (error) => {
-        console.error("Error fetching pomodoro sessions:", error);
-        set({ isSessionsLoading: false });
-      }
-    );
-    set({ unsubscribeSessions: unsubscribe });
+  // Memuat sesi sejak bulan dari tanggal ini
+  ensureSessions: (dateKey) => sessionHistory.ensure(dateKey),
+
+  // Total waktu sebuah tugas butuh semua sesinya, termasuk dari bulan lama
+  loadGoalSessions: (goalId) => {
+    const user = auth.currentUser;
+    if (!user || !goalId) return Promise.resolve();
+    if (!goalLoads.has(goalId)) {
+      const load = getDocs(
+        query(
+          collection(db, "pomodoroSessions"),
+          where("userId", "==", user.uid),
+          where("goalId", "==", goalId)
+        )
+      ).then((snapshot) => {
+        // Sesi di rentang yang sudah punya listener tidak perlu ditambahkan
+        const older = snapshot.docs
+          .map(mapSession)
+          .filter((s) => !sessionHistory.isCovered(s.date));
+        const olderIds = new Set(older.map((s) => s.id));
+        set((state) => ({
+          sessions: [...state.sessions.filter((s) => !olderIds.has(s.id)), ...older],
+        }));
+      });
+      goalLoads.set(goalId, load);
+      load.catch(() => goalLoads.delete(goalId));
+    }
+    return goalLoads.get(goalId);
   },
 
   clearSessions: () => {
-    const { unsubscribeSessions, timerInterval, workDuration } = get();
-    if (unsubscribeSessions) unsubscribeSessions();
+    const { timerInterval, workDuration } = get();
+    sessionHistory.stop();
+    goalLoads.clear();
     if (timerInterval) clearInterval(timerInterval);
     set({
       sessions: [],
-      unsubscribeSessions: null,
       isSessionsLoading: true,
       timerInterval: null,
       isRunning: false,
@@ -117,7 +147,6 @@ export const createSessionSlice = (set, get) => ({
   },
 
   adjustTotalTime: async (paramsOrGoalId, newTotalSecondsArg, targetDateArg) => {
-    const state = get();
     const user = auth.currentUser;
     if (!user) return;
 
@@ -134,6 +163,17 @@ export const createSessionSlice = (set, get) => ({
     const sessionIds = isObjectParam ? paramsOrGoalId.sessionIds : undefined;
 
     const newTotalSeconds = Math.max(0, Math.round(Number(rawNewTotal) || 0));
+
+    // Tanpa daftar sesi, totalnya dihitung dari seluruh riwayat tugas ini
+    if (goalId && !sessionIds?.length) {
+      try {
+        await get().loadGoalSessions(goalId);
+      } catch (e) {
+        console.error("Error loading sessions before adjusting:", e);
+        return;
+      }
+    }
+    const state = get();
 
     // Resolve target sessions to adjust
     let targetSessions = [];
@@ -373,5 +413,5 @@ export const createSessionSlice = (set, get) => ({
       console.error("Error deleting task sessions:", e);
     }
   },
-});
-
+};
+};

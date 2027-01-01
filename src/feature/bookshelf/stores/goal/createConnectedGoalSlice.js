@@ -306,10 +306,11 @@ export const createConnectedGoalSlice = (set, get) => ({
       };
       batch.update(yearlyRef, yearlyPatch);
       updatedById.set(existingYearly.id, yearlyPatch);
-      usePomodoroStore.getState().syncGoalWithSessions(existingYearly.id, {
-        title: data.yearlyTitle,
-        category: data.category,
-      });
+      usePomodoroStore.getState().syncGoalWithSessions(
+        existingYearly.id,
+        { title: data.yearlyTitle, category: data.category },
+        existingYearly
+      );
     } else {
       const freshYearly = {
         userId: user.uid,
@@ -581,6 +582,22 @@ export const createConnectedGoalSlice = (set, get) => ({
     }
   },
 
+  // Goal yang baru saja dicentang, untuk tombol "Urungkan": { id, title, periodKey }
+  lastCompleted: null,
+  dismissLastCompleted: () => set({ lastCompleted: null }),
+
+  undoLastCompleted: async () => {
+    const last = get().lastCompleted;
+    if (!last) return;
+    set({ lastCompleted: null });
+    const goal = await get().findGoalById(last.id);
+    // Mungkin sudah dibatalkan dari perangkat lain; jangan sampai tercentang lagi
+    const isStillDone = last.periodKey
+      ? goal?.completedPeriods?.includes(last.periodKey)
+      : goal?.isComplete;
+    if (isStillDone) await get().toggleGoalCompletionForContext(last.id, last.periodKey);
+  },
+
   toggleGoalCompletionForContext: async (id, explicitPeriodKey) => {
     // Completed goals are no longer in the active `goals` list (they live in
     // the archive / completed-chain lists), so look in every known list —
@@ -607,6 +624,9 @@ export const createConnectedGoalSlice = (set, get) => ({
         goals: state.goals.map((g) =>
           g.id === id ? { ...g, completedPeriods: nextPeriods } : g
         ),
+        lastCompleted: isAlreadyDone
+          ? null
+          : { id, title: goal.title, periodKey: activeKey },
       }));
 
       try {
@@ -619,6 +639,9 @@ export const createConnectedGoalSlice = (set, get) => ({
       return;
     }
 
+    set({
+      lastCompleted: goal.isComplete ? null : { id, title: goal.title, periodKey: null },
+    });
     await get().toggleGoalStatus(id);
   },
 

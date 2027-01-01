@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import GoalPlannerFeature from "./feature/bookshelf/GoalPlannerFeature";
 import { AuthFeature } from "./feature/auth/AuthFeature";
 import { LandingPage } from "./feature/landing/LandingPage";
 import { useAuthStore } from "./feature/auth/stores/useAuthStore";
-import { useGoalStore } from "./feature/bookshelf/stores/useGoalStore";
-import { usePomodoroStore } from "./feature/bookshelf/stores/usePomodoroStore";
-import { useRoutineStore } from "./feature/bookshelf/stores/useRoutineStore";
+import { forgetAccountDeleted, wasAccountDeleted } from "./feature/auth/deleteAccount";
+import { startUserData, stopUserData } from "./feature/bookshelf/stores/userData";
 import { useLanguageStore } from "./feature/bookshelf/stores/useLanguageStore";
 import { useThemeStore } from "./feature/bookshelf/stores/useThemeStore";
+import { Notification } from "./components/ui/notification";
 import { LoadingState } from "./feature/bookshelf/components/LoadingState";
 import "./App.css";
 
@@ -16,7 +16,14 @@ function App() {
   const { t } = useLanguageStore();
   // Untuk pengunjung yang belum login: null = landing page, selain itu halaman auth
   const [authMode, setAuthMode] = useState(null);
+  const [isAccountDeleted, setIsAccountDeleted] = useState(wasAccountDeleted);
+  const hideAccountDeleted = useCallback(() => setIsAccountDeleted(false), []);
   const initializeTheme = useThemeStore((state) => state.initializeTheme);
+
+  // Pesannya cukup tampil sekali setelah halaman dimuat ulang
+  useEffect(() => {
+    forgetAccountDeleted();
+  }, []);
 
   useEffect(() => {
     initializeTheme();
@@ -29,14 +36,9 @@ function App() {
 
   useEffect(() => {
     if (user) {
-      useGoalStore.getState().initializeGoals();
-      useGoalStore.getState().initializeCategories();
-      usePomodoroStore.getState().initializeSessions();
-      useRoutineStore.getState().initializeRoutines();
+      startUserData();
     } else {
-      useGoalStore.getState().clearGoals();
-      usePomodoroStore.getState().clearSessions();
-      useRoutineStore.getState().clearRoutines();
+      stopUserData();
     }
   }, [user]);
 
@@ -58,10 +60,19 @@ function App() {
 
   if (!authMode) {
     return (
-      <LandingPage
-        onLogin={() => openAuth("login")}
-        onRegister={() => openAuth("register")}
-      />
+      <>
+        <LandingPage
+          onLogin={() => openAuth("login")}
+          onRegister={() => openAuth("register")}
+        />
+        {isAccountDeleted && (
+          <Notification
+            message={t("app.account_deleted")}
+            duration={8000}
+            onClose={hideAccountDeleted}
+          />
+        )}
+      </>
     );
   }
 

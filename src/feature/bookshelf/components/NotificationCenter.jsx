@@ -15,6 +15,7 @@ import { useGoalStore } from "../stores/useGoalStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
 import { useNotificationStore } from "../stores/useNotificationStore";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
+import { getPanelAnchor } from "../utils/panelAnchor";
 import {
   getNextReminderAt,
   getNotificationPermission,
@@ -132,7 +133,8 @@ const formatAgo = (iso, language) => {
   return `${Math.round(diffMin / 1440)} hari lalu`;
 };
 
-export const NotificationCenter = ({ onOpenGoal }) => {
+export const NotificationCenter = () => {
+  const revealGoal = useGoalStore((state) => state.revealGoal);
   const language = useLanguageStore((state) => state.language);
   const text = TEXT[language] || TEXT.id;
   const uid = useAuthStore((state) => state.user?.uid);
@@ -155,22 +157,7 @@ export const NotificationCenter = ({ onOpenGoal }) => {
   const [anchor, setAnchor] = useState({ top: 0, right: 16, maxHeight: 600 });
 
   const updateAnchor = () => {
-    const rect = buttonRef.current?.getBoundingClientRect();
-    if (!rect) return;
-    const margin = 16;
-    // Panel is min(100vw - 2rem, 380px) wide: keep its left edge on screen
-    // (on phones the bell sits mid-navbar, so right-aligning to it pushed
-    // the panel off the left side).
-    const panelWidth = Math.min(window.innerWidth - margin * 2, 380);
-    const maxRight = Math.max(margin, window.innerWidth - margin - panelWidth);
-    const top = rect.bottom + 8;
-    // visualViewport excludes the mobile browser's toolbars
-    const viewportHeight = window.visualViewport?.height || window.innerHeight;
-    setAnchor({
-      top,
-      right: Math.min(Math.max(margin, window.innerWidth - rect.right), maxRight),
-      maxHeight: Math.max(240, viewportHeight - top - margin),
-    });
+    if (buttonRef.current) setAnchor(getPanelAnchor(buttonRef.current));
   };
 
   const items = useMemo(
@@ -271,10 +258,8 @@ export const NotificationCenter = ({ onOpenGoal }) => {
   };
 
   const openGoal = (goalId) => {
-    const goal = goals.find((g) => g.id === goalId);
-    if (!goal) return;
     setIsOpen(false);
-    onOpenGoal?.(goal);
+    revealGoal(goalId);
   };
 
   const permissionTone =
@@ -610,11 +595,11 @@ export const NotificationCenter = ({ onOpenGoal }) => {
   );
 };
 
-export const NotificationToasts = ({ onOpenGoal }) => {
+export const NotificationToasts = () => {
+  const revealGoal = useGoalStore((state) => state.revealGoal);
   const toasts = useNotificationStore((state) => state.toasts);
   const dismissToast = useNotificationStore((state) => state.dismissToast);
   const markRead = useNotificationStore((state) => state.markRead);
-  const goals = useGoalStore((state) => state.goals);
 
   if (toasts.length === 0) return null;
 
@@ -634,8 +619,7 @@ export const NotificationToasts = ({ onOpenGoal }) => {
             onClick={() => {
               markRead(toast.id);
               dismissToast(toast.id);
-              const goal = goals.find((g) => g.id === toast.goalId);
-              if (goal) onOpenGoal?.(goal);
+              if (toast.goalId) revealGoal(toast.goalId);
             }}
             className="min-w-0 flex-1 text-left"
           >

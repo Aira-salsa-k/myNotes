@@ -6,13 +6,14 @@ import { Sidebar } from "./components/Sidebar";
 import { Plus, Sun, Moon, CircleHelp } from "lucide-react";
 import { PomodoroSummary } from "./components/PomodoroSummary";
 import { PomodoroTimer } from "./components/PomodoroTimer";
-import { DailyRoutine } from "./components/DailyRoutine";
+import { RoutineView } from "./components/RoutineView";
 import { useGoalStore } from "./stores/useGoalStore";
 import { useLanguageStore } from "./stores/useLanguageStore";
 import { useThemeStore } from "./stores/useThemeStore";
 import { useGoalReminders } from "./hooks/useGoalReminders";
 import { useOnboarding } from "./hooks/useOnboarding";
 import { OnboardingTour } from "./components/OnboardingTour";
+import { SettingsView } from "./components/SettingsView";
 import { FeedbackInbox } from "./components/FeedbackInbox";
 import { useAuthStore } from "../auth/stores/useAuthStore";
 import { GridPattern } from "../../components/ui/grid-pattern";
@@ -21,6 +22,8 @@ import {
   NotificationCenter,
   NotificationToasts,
 } from "./components/NotificationCenter";
+import { UndoToast } from "./components/UndoToast";
+import { SurveyMessage } from "./components/SurveyMessage";
 import { Footer } from "../../components/ui/footer";
 import { cn } from "../../lib/utils";
 
@@ -94,9 +97,11 @@ export default function GoalPlannerFeature() {
               <div className="hidden md:block" />
             )}
 
-            <div className="flex items-center gap-3 w-full md:w-auto justify-end">
+            <div className="flex flex-wrap items-center gap-2 md:gap-3 w-full md:w-auto justify-end">
                 {/* In-app notification center (bell) */}
-                <NotificationCenter onOpenGoal={handleEdit} />
+                <NotificationCenter />
+
+                <SurveyMessage isPaused={isTourOpen || isModalOpen || currentView === "settings"} />
 
                 <button
                   type="button"
@@ -179,10 +184,12 @@ export default function GoalPlannerFeature() {
         <div className="max-w-[1600px] mx-auto pl-3 pr-14 sm:pr-16 md:px-6">
           {currentView === "feedback" && isAdmin ? (
             <FeedbackInbox />
+          ) : currentView === "settings" ? (
+            <SettingsView />
           ) : currentView === "pomodoro" ? (
             <PomodoroSummary />
           ) : currentView === "routine" ? (
-            <DailyRoutine />
+            <RoutineView />
           ) : (
             <>
               <div className="mb-12 flex items-center gap-4">
@@ -209,7 +216,8 @@ export default function GoalPlannerFeature() {
 
       {/* Modal Overlay */}
       {/* In-app reminder pop-ups (version 2 of notifications) */}
-      <NotificationToasts onOpenGoal={handleEdit} />
+      <NotificationToasts />
+      <UndoToast />
 
       {isModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center sm:p-4">
@@ -217,7 +225,7 @@ export default function GoalPlannerFeature() {
             className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={closeModal}
           />
-          <div className="relative w-full sm:max-w-md z-10 animate-sheet-up sm:animate-none">
+          <div className="relative w-full sm:w-auto z-10 animate-sheet-up sm:animate-none">
             <GoalForm
               key={editingGoal?.id || "new-goal"}
               editData={editingGoal}

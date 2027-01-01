@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import {
   Bookmark,
   Edit2,
@@ -7,10 +7,10 @@ import {
   Circle,
   GripVertical,
   Link2,
-  Repeat,
   ArrowUpRight,
   X,
 } from "lucide-react";
+import { ChainProgress } from "./ChainProgress";
 import { useGoalStore } from "../stores/useGoalStore";
 import { mergeGoalLists } from "../stores/goal/createGoalCrudSlice";
 import { usePomodoroStore } from "../stores/usePomodoroStore";
@@ -27,6 +27,21 @@ import {
 export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [confirmDeleteChain, setConfirmDeleteChain] = useState(false);
+  const isFocused = useGoalStore((state) => state.focusedGoalId === goal.id) && !isOverlay;
+  const cardRef = useRef(null);
+
+  // Notifikasinya diklik: bawa kartu ini ke tengah layar
+  useEffect(() => {
+    if (!isFocused) return undefined;
+    const timer = setTimeout(() => {
+      const isReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      cardRef.current?.scrollIntoView({
+        block: "center",
+        behavior: isReduced ? "auto" : "smooth",
+      });
+    }, 150); // setelah kolom terbuka dan sidebar mulai menutup
+    return () => clearTimeout(timer);
+  }, [isFocused]);
 
   const goals = useGoalStore((state) => state.goals);
   const archivedGoals = useGoalStore((state) => state.archivedGoals);
@@ -136,7 +151,10 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
 
   return (
     <div
-      ref={setNodeRef}
+      ref={(node) => {
+        setNodeRef(node);
+        cardRef.current = node;
+      }}
       style={{
         ...style,
         // Let the browser pan (scroll) on swipe; drag starts on long-press
@@ -148,13 +166,14 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
       className={`goal-card-surface group relative border flex flex-col h-max rounded-2xl px-4 pt-4 pb-2.5 cursor-pointer transition-all duration-300
         ${
           isEffectiveComplete
-            ? isExpanded
+            ? isExpanded || isFocused
               ? "bg-white/[0.07] backdrop-blur-xl border-white/20 opacity-100 grayscale-0 saturate-100"
               : "bg-black/40 backdrop-blur-xl border-white/5 opacity-40 grayscale saturate-0 hover:bg-white/[0.07] hover:border-white/20 hover:opacity-100 hover:grayscale-0 hover:saturate-100"
             : `bg-white/[0.035] backdrop-blur-xl border-white/10 hover:bg-white/[0.07] hover:border-white/20 ${
                 isExpanded ? "bg-white/[0.07] border-white/20" : ""
               }`
         }
+        ${isFocused ? "ring-2 ring-lime-300 ring-offset-4 ring-offset-[#141416]" : ""}
         ${isOverlay ? "scale-105 shadow-2xl shadow-lime-300/20 cursor-grabbing" : "cursor-grab active:cursor-grabbing"}`}
     >
       {/* Visual background indicator for whole-card drag */}
@@ -177,10 +196,11 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
 
         {isConnected && (
           <div
-            className="flex items-center gap-1 px-2 py-0.5 rounded-full border border-lime-300/25 bg-lime-300/10 text-lime-300 text-[9px] font-extrabold jakarta-text"
+            className="flex items-center gap-1 px-2 py-0.5 rounded-full border border-lime-300/25 bg-lime-300/10 text-lime-300 text-[10px] font-bold jakarta-text"
             title={t("goal.chain_badge")}
           >
-            <Link2 size={9} />
+            <Link2 size={10} />
+            {goal.level === "yearly" && <span>{t("goal.chain_badge")}</span>}
             {(goal.recurrence === "weekly" || goal.recurrence === "daily") &&
               recurringDoneCount > 0 && <span>{recurringDoneCount}x</span>}
           </div>
@@ -223,59 +243,8 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
           </p>
         )}
 
-        {/* Yearly Roll-up Progress Section (0% - 100%, manual completion preserved) */}
         {chainProgress && (
-          <div
-            onPointerDown={(e) => e.stopPropagation()}
-            className="mt-2 pt-2.5 border-t border-white/5 space-y-2"
-          >
-            {chainProgress.monthlyTotal > 0 && (
-              <div className="space-y-1">
-                <div className="flex items-center justify-between text-[10px] font-bold">
-                  <span className="text-gray-400">
-                    {t("goal.chain_monthly_progress")}
-                  </span>
-                  <span className="text-lime-300">
-                    {chainProgress.monthlyCompleted}/{chainProgress.monthlyTotal} (
-                    {chainProgress.monthlyPercent}%)
-                  </span>
-                </div>
-                <div className="h-1.5 w-full rounded-full bg-white/5 overflow-hidden">
-                  <div
-                    className="h-full rounded-full bg-lime-300 transition-all duration-500"
-                    style={{ width: `${chainProgress.monthlyPercent}%` }}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="flex flex-wrap gap-1.5">
-              {chainProgress.hasWeekly && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-[9px] font-bold text-gray-400">
-                  {chainProgress.weeklyCompletedCount} {t("goal.chain_weeks_done")}
-                </span>
-              )}
-              {chainProgress.hasDaily && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white/5 border border-white/5 text-[9px] font-bold text-gray-400">
-                  {chainProgress.dailyCompletedCount} {t("goal.chain_days_done")}
-                </span>
-              )}
-              {chainProgress.linkedRoutine && (
-                <button
-                  type="button"
-                  onClick={handleJumpToRoutine}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-lime-300/10 border border-lime-300/20 text-[9px] font-bold text-lime-300 hover:bg-lime-300/20 transition-colors"
-                  title={chainProgress.linkedRoutine.title}
-                >
-                  <Repeat size={9} />
-                  <span>
-                    {t("goal.chain_routine_month")}:{" "}
-                    {chainProgress.linkedRoutine.monthDone}x
-                  </span>
-                </button>
-              )}
-            </div>
-          </div>
+          <ChainProgress progress={chainProgress} onOpenRoutine={handleJumpToRoutine} />
         )}
       </div>
 
@@ -326,7 +295,7 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
       {/* Actions (Hidden normally, expand on hover) */}
       <div
         className={`grid transition-[grid-template-rows] duration-300 pointer-events-auto ${
-          isExpanded
+          isExpanded || isFocused
             ? "grid-rows-[1fr]"
             : "grid-rows-[0fr] group-hover:grid-rows-[1fr]"
         }`}
@@ -334,7 +303,7 @@ export const GoalCard = ({ goal, onEdit, isDragging, isOverlay }) => {
         <div className="overflow-hidden">
           <div
             className={`mt-3 pt-3 border-t border-white/5 flex items-center justify-end transition-opacity duration-300 delay-100 ${
-              isExpanded ? "opacity-100" : "opacity-0 group-hover:opacity-100"
+              isExpanded || isFocused ? "opacity-100" : "opacity-0 group-hover:opacity-100"
             }`}
           >
             <div

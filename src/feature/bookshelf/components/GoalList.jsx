@@ -1,4 +1,4 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import {
   useGoalStore,
   TIMEFRAME_PERIODS,
@@ -11,6 +11,8 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
+  ChevronsDownUp,
+  ChevronsUpDown,
   Sunrise,
   Sun,
   Sunset,
@@ -35,6 +37,7 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { useLanguageStore } from "../stores/useLanguageStore";
+import { useCollapsedColumns } from "../hooks/useCollapsedColumns";
 import {
   formatDailyDateLabel,
   formatWeekRangeLabel,
@@ -53,6 +56,8 @@ const SortableGoalColumn = ({
   activeId,
   className = "",
   listClassName = "",
+  isCollapsed = false,
+  onToggle,
 }) => {
   const { setNodeRef } = useDroppable({ id: periodId });
   const { t } = useLanguageStore();
@@ -73,51 +78,85 @@ const SortableGoalColumn = ({
 
   const mappedKey = periodKeyMap[title.toLowerCase()] || title.toLowerCase();
 
-  return (
-    <div
-      className={`flex flex-col bg-white/[0.02] rounded-3xl border border-white/5 p-4 shrink-0 h-max ${className}`}
-    >
-      <div className="flex items-center justify-between mb-4 px-1">
-        <div className="flex items-center gap-2">
-          {title === "Pagi" && <Sunrise size={14} className="text-lime-300" />}
-          {title === "Siang" && <Sun size={14} className="text-lime-300" />}
-          {title === "Sore" && <Sunset size={14} className="text-lime-300" />}
-          {title === "Malam" && <Moon size={14} className="text-lime-300" />}
-          <h2 className="text-[11px] font-black text-lime-300 uppercase tracking-widest">
-            {t(`period.${mappedKey}`) !== `period.${mappedKey}`
-              ? t(`period.${mappedKey}`)
-              : title}
-          </h2>
-        </div>
+  const label =
+    t(`period.${mappedKey}`) !== `period.${mappedKey}`
+      ? t(`period.${mappedKey}`)
+      : title;
+
+  const header = (
+    <>
+      <span className="flex items-center gap-2">
+        {title === "Pagi" && <Sunrise size={14} className="text-lime-300" />}
+        {title === "Siang" && <Sun size={14} className="text-lime-300" />}
+        {title === "Sore" && <Sunset size={14} className="text-lime-300" />}
+        {title === "Malam" && <Moon size={14} className="text-lime-300" />}
+        <span className="text-[11px] font-black text-lime-300 uppercase tracking-widest">
+          {label}
+        </span>
+      </span>
+      <span className="flex items-center gap-2">
         <span className="text-[11px] text-gray-600 font-bold px-2 py-0.5 rounded-full bg-white/5">
           {goals.length}
         </span>
-      </div>
-      <div
-        ref={setNodeRef}
-        className={`flex flex-col gap-3 min-h-[150px] ${listClassName}`}
-      >
-        <SortableContext
-          items={goals.map((g) => g.id)}
-          strategy={verticalListSortingStrategy}
-        >
-          {goals.map((goal) => (
-            <GoalCard
-              key={goal.id}
-              goal={goal}
-              onEdit={onEdit}
-              isDragging={activeId === goal.id}
-            />
-          ))}
-        </SortableContext>
-        {goals.length === 0 && (
-          <div className="flex-1 flex items-center justify-center py-10 border border-dashed border-white/5 rounded-2xl">
-            <span className="text-[10px] text-gray-700 font-black uppercase tracking-widest">
-              {t("goal_list.empty_period")}
-            </span>
-          </div>
+        {onToggle && (
+          <ChevronDown
+            size={18}
+            className={`text-gray-400 transition-transform duration-200 ${
+              isCollapsed ? "" : "rotate-180"
+            }`}
+          />
         )}
-      </div>
+      </span>
+    </>
+  );
+
+  return (
+    <div
+      // Saat tertutup, kartu tetap bisa dijatuhkan ke judul kolomnya
+      ref={isCollapsed ? setNodeRef : undefined}
+      className={`flex flex-col bg-white/[0.02] rounded-3xl border border-white/5 p-4 shrink-0 h-max ${className}`}
+    >
+      <h2 className={isCollapsed ? "" : "mb-4"}>
+        {onToggle ? (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-expanded={!isCollapsed}
+            className="-m-2 flex min-h-11 w-[calc(100%+1rem)] items-center justify-between rounded-2xl px-3 py-2 cursor-pointer"
+          >
+            {header}
+          </button>
+        ) : (
+          <span className="flex items-center justify-between px-1">{header}</span>
+        )}
+      </h2>
+      {!isCollapsed && (
+        <div
+          ref={setNodeRef}
+          className={`flex flex-col gap-3 min-h-[150px] ${listClassName}`}
+        >
+          <SortableContext
+            items={goals.map((g) => g.id)}
+            strategy={verticalListSortingStrategy}
+          >
+            {goals.map((goal) => (
+              <GoalCard
+                key={goal.id}
+                goal={goal}
+                onEdit={onEdit}
+                isDragging={activeId === goal.id}
+              />
+            ))}
+          </SortableContext>
+          {goals.length === 0 && (
+            <div className="flex-1 flex items-center justify-center py-10 border border-dashed border-white/5 rounded-2xl">
+              <span className="text-[10px] text-gray-700 font-black uppercase tracking-widest">
+                {t("goal_list.empty_period")}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 };
@@ -138,7 +177,7 @@ const YearlyGrid = ({ selectedYear, goals, onEdit, activeId }) => {
       </div>
       <div
         ref={setNodeRef}
-        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full min-h-[400px] bg-white/[0.01] p-4 rounded-3xl border border-white/5"
+        className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,14rem),1fr))] content-start gap-4 w-full min-h-[400px] bg-white/[0.01] p-4 rounded-3xl border border-white/5"
       >
         <SortableContext
           items={goals.map((g) => g.id)}
@@ -190,6 +229,18 @@ export const GoalList = ({ onEdit }) => {
   } = useGoalStore();
   const setGoals = useGoalStore((state) => state.setGoals);
   const [activeId, setActiveId] = React.useState(null);
+  const { isCompact, collapsed, setColumns } = useCollapsedColumns();
+
+  const getCollapseProps = (periodId) => {
+    if (!isCompact) return {};
+    const key = `${selectedTimeframe}:${periodId}`;
+    const isCollapsed = collapsed.has(key);
+    return {
+      // Hasil pencarian tidak boleh tersembunyi di kolom yang tertutup
+      isCollapsed: isCollapsed && !searchQuery,
+      onToggle: () => setColumns([key], !isCollapsed),
+    };
+  };
   const [isArchiveOpen, setIsArchiveOpen] = React.useState(true);
 
   // Mouse + Touch (not Pointer): a PointerSensor also fires for touch and
@@ -227,6 +278,18 @@ export const GoalList = ({ onEdit }) => {
   const columns = useMemo(() => {
     return [UNASSIGNED_PERIOD, ...(TIMEFRAME_PERIODS[selectedTimeframe] || [])];
   }, [selectedTimeframe]);
+  // Kartu yang disorot tidak boleh tersembunyi di kolom atau arsip yang tertutup
+  const focusedGoalId = useGoalStore((state) => state.focusedGoalId);
+  useEffect(() => {
+    if (!focusedGoalId) return;
+    const goal = goals.find((g) => g.id === focusedGoalId);
+    if (goal) setColumns([`${goal.timeframe}:${goal.period || UNASSIGNED_PERIOD}`], false);
+    else setIsArchiveOpen(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- cukup sekali per sorotan
+  }, [focusedGoalId]);
+
+  const columnKeys = columns.map((periodId) => `${selectedTimeframe}:${periodId}`);
+  const isAllCollapsed = columnKeys.every((key) => collapsed.has(key));
 
   const filterGoalList = React.useCallback(
     (sourceList, { inboxAcrossYears = false } = {}) => {
@@ -509,6 +572,20 @@ export const GoalList = ({ onEdit }) => {
       onDragOver={handleDragOver}
       onDragEnd={handleDragEnd}
     >
+      {isCompact && columns.length > 1 && !searchQuery && (
+        <button
+          type="button"
+          onClick={() => setColumns(columnKeys, !isAllCollapsed)}
+          className="relative z-10 mb-4 inline-flex min-h-11 items-center gap-2 rounded-2xl border border-white/10 bg-white/5 px-4 text-xs font-bold text-gray-300 hover:text-lime-300 transition-colors"
+        >
+          {isAllCollapsed ? (
+            <ChevronsUpDown size={16} className="text-lime-300" />
+          ) : (
+            <ChevronsDownUp size={16} className="text-lime-300" />
+          )}
+          {isAllCollapsed ? t("goal_list.expand_all") : t("goal_list.collapse_all")}
+        </button>
+      )}
       <div className="flex flex-col lg:flex-row gap-4 pb-8 items-start relative z-10 w-full">
         {/* Inbox Column - Sticky */}
         <div
@@ -522,6 +599,7 @@ export const GoalList = ({ onEdit }) => {
             onEdit={onEdit}
             activeId={activeId}
             className="w-full shadow-2xl shadow-black/50 border-lime-500/50 lg:max-h-[calc(100vh-8.5rem)]"
+            {...getCollapseProps(UNASSIGNED_PERIOD)}
             listClassName="lg:overflow-y-auto lg:overscroll-contain custom-scrollbar lg:pr-1"
           />
         </div>
@@ -570,6 +648,7 @@ export const GoalList = ({ onEdit }) => {
                     onEdit={onEdit}
                     activeId={activeId}
                     className="w-full"
+                    {...getCollapseProps(colId)}
                   />
                 );
               })}

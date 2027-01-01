@@ -10,7 +10,8 @@ import {
   LogOut,
   User,
   Repeat,
-  Inbox
+  Inbox,
+  Settings,
 } from "lucide-react";
 import { useGoalStore } from "../stores/useGoalStore";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
@@ -301,6 +302,18 @@ export const Sidebar = () => {
                     {user.email}
                   </p>
                 </div>
+                <button
+                  onClick={() => handleMenuClick(() => setCurrentView("settings"))}
+                  title={t("sidebar.settings")}
+                  aria-label={t("sidebar.settings")}
+                  className={`p-2 rounded-lg transition-all flex-shrink-0 ${
+                    currentView === "settings"
+                      ? "bg-lime-300/15 text-lime-300"
+                      : "bg-white/5 text-gray-400 hover:text-lime-300"
+                  }`}
+                >
+                  <Settings size={14} />
+                </button>
                 <button
                   onClick={logout}
                   title="Keluar"

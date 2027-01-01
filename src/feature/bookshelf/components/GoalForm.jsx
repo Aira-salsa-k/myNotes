@@ -299,10 +299,14 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
     ? [UNASSIGNED_PERIOD, ...(TIMEFRAME_PERIODS[formData.timeframe] || [])]
     : [];
 
+  const isConnectedMode = editorMode === "connected";
+
   return (
     <form
       onSubmit={handleSubmit}
-      className="bg-[#1a1a1d] border border-white/10 border-b-0 sm:border-b rounded-t-3xl sm:rounded-3xl w-full max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden shadow-2xl"
+      className={`bg-[#1a1a1d] border border-white/10 border-b-0 sm:border-b rounded-t-3xl sm:rounded-3xl w-full sm:w-[28rem] ${
+        isConnectedMode ? "lg:w-[min(66rem,calc(100vw-4rem))]" : ""
+      } max-h-[92dvh] sm:max-h-[88vh] flex flex-col overflow-hidden shadow-2xl`}
     >
       {/* Grab handle (phones: the form is a bottom sheet) */}
       <div
@@ -310,7 +314,9 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
         className="sm:hidden mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-white/15"
       />
       {/* Fixed Header */}
-      <div className="px-4 sm:px-6 pt-3 sm:pt-5 pb-4 border-b border-white/5 shrink-0 space-y-3.5 sm:space-y-4">
+      <div className={`px-4 sm:px-6 pt-3 sm:pt-5 pb-4 border-b border-white/5 shrink-0 space-y-3.5 sm:space-y-4 ${
+          isConnectedMode ? "lg:px-8" : ""
+        }`}>
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold tracking-tight text-white flex items-center gap-2.5">
             <span className="w-2 h-2 rounded-full bg-lime-300" />
@@ -329,7 +335,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
         {/* Mode / Edit Scope Tabs */}
         {isExistingConnectedGoal ? (
           isChildConnectedCard && (
-            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10">
+            <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10 lg:max-w-md">
               <button
                 type="button"
                 onClick={() => handleSwitchMode("connected")}
@@ -362,7 +368,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
             </div>
           )
         ) : (
-          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10">
+          <div className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white/5 border border-white/10 lg:max-w-md">
             <button
               type="button"
               onClick={() => handleSwitchMode("standalone")}
@@ -392,7 +398,14 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
       </div>
 
       {/* Scrollable Body */}
-      <div className="px-4 sm:px-6 py-5 overflow-y-auto overscroll-contain custom-scrollbar flex-1 space-y-6 sm:space-y-5">
+      {/* Desktop, mode terkoneksi: pengaturan di kiri (baris 1-3), langkah goal di kanan */}
+      <div
+        className={`px-4 sm:px-6 py-5 overflow-y-auto overscroll-contain custom-scrollbar flex-1 space-y-6 sm:space-y-5 ${
+          isConnectedMode
+            ? "lg:grid lg:grid-cols-[19rem_minmax(0,1fr)] lg:grid-rows-[auto_auto_1fr] lg:gap-x-10 lg:gap-y-7 lg:space-y-0 lg:px-8 lg:py-7"
+            : ""
+        }`}
+      >
         {/* Shared Category Picker */}
         <div>
           <div className="flex items-center justify-between mb-2.5">
@@ -612,35 +625,39 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
           </>
         )}
 
-        <ReminderFields
-          value={{ ...DEFAULT_REMINDER, ...activeReminder }}
-          onChange={setActiveReminder}
-        />
-        {fieldErrors._form && (
-          <p className="text-xs text-red-400">{fieldErrors._form}</p>
-        )}
-        {reminderError && (
-          <p className="text-xs text-red-400">
-            {language === "en"
-              ? "Complete the notification date, day, and time."
-              : "Lengkapi tanggal, hari, dan jam notifikasi."}
-          </p>
-        )}
+        <div className="space-y-5">
+          <ReminderFields
+            value={{ ...DEFAULT_REMINDER, ...activeReminder }}
+            onChange={setActiveReminder}
+          />
+          {fieldErrors._form && (
+            <p className="text-xs text-red-400">{fieldErrors._form}</p>
+          )}
+          {reminderError && (
+            <p className="text-xs text-red-400">
+              {language === "en"
+                ? "Complete the notification date, day, and time."
+                : "Lengkapi tanggal, hari, dan jam notifikasi."}
+            </p>
+          )}
+        </div>
       </div>
 
       {/* Fixed Footer */}
-      <div className="px-4 sm:px-6 pt-3.5 sm:pt-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/5 shrink-0 flex items-center gap-3">
+      <div className={`px-4 sm:px-6 pt-3.5 sm:pt-4 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:pb-4 border-t border-white/5 shrink-0 flex items-center gap-3 ${
+          isConnectedMode ? "lg:justify-end lg:px-8" : ""
+        }`}>
         <button
           type="button"
           onClick={onCloseEdit}
-          className="flex-1 px-4 py-3.5 sm:py-3 rounded-xl font-bold text-sm text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors"
+          className={`flex-1 px-4 py-3.5 sm:py-3 rounded-xl font-bold text-sm text-white bg-white/5 hover:bg-white/10 border border-white/10 transition-colors ${isConnectedMode ? "lg:flex-none lg:px-8" : ""}`}
         >
           {t("action.cancel")}
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="flex-[1.5] min-w-0 px-4 py-3.5 sm:py-3 rounded-xl font-bold text-sm text-black bg-lime-300 hover:bg-lime-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+          className={`flex-[1.5] min-w-0 px-4 py-3.5 sm:py-3 rounded-xl font-bold text-sm text-black bg-lime-300 hover:bg-lime-400 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 ${isConnectedMode ? "lg:flex-none lg:px-8" : ""}`}
         >
           <Save size={17} className="shrink-0" />
           <span className="truncate">

@@ -24,6 +24,7 @@ export const PomodoroSummary = () => {
   const {
     sessions,
     isSessionsLoading,
+    ensureSessions,
     adjustTotalTime,
     addManualSession,
     deleteTaskSessions,
@@ -38,6 +39,12 @@ export const PomodoroSummary = () => {
   const [filterMonth, setFilterMonth] = useState(todayLocal.slice(0, 7)); // YYYY-MM
   const [startDate, setStartDate] = useState(todayLocal);
   const [endDate, setEndDate] = useState(todayLocal);
+
+  // Bulan lama baru dimuat saat dipilih
+  const oldestDate = { daily: filterDate, monthly: filterMonth, range: startDate }[filterMode];
+  useEffect(() => {
+    ensureSessions(oldestDate);
+  }, [ensureSessions, oldestDate]);
 
   // Editing state
   const [editingTask, setEditingTask] = useState(null);

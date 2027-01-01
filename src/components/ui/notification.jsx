@@ -42,7 +42,7 @@ export const Notification = ({
   return (
     <div
       className={cn(
-        "fixed bottom-8 right-8 z-[200] flex items-center gap-3 px-6 py-4 rounded-2xl border backdrop-blur-xl shadow-2xl transition-all duration-300 ease-out",
+        "fixed bottom-8 right-4 sm:right-8 max-w-[calc(100vw-2rem)] z-[200] flex items-center gap-3 px-6 py-4 rounded-2xl border backdrop-blur-xl shadow-2xl transition-all duration-300 ease-out",
         bgColors[type],
         isVisible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4",
       )}

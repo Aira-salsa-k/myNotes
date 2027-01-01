@@ -41,6 +41,7 @@ export const PomodoroTimer = () => {
     setTimerDurations,
     adjustRunningTimer,
     adjustTotalTime,
+    loadGoalSessions,
     sessions,
   } = usePomodoroStore();
   const deletedGoalIds = useGoalStore((state) => state.deletedGoalIds);
@@ -66,6 +67,13 @@ export const PomodoroTimer = () => {
       clearActiveGoal();
     }
   }, [isGoalsLoading, activeGoal, isGoalExisting, clearActiveGoal]);
+
+  const activeGoalId = activeGoal?.id;
+  useEffect(() => {
+    loadGoalSessions(activeGoalId).catch((error) =>
+      console.error("Error loading sessions for timer total:", error)
+    );
+  }, [activeGoalId, loadGoalSessions]);
 
   if (!activeGoal || (!isGoalsLoading && !isGoalExisting)) return null;
 

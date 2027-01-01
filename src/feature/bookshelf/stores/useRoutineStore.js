@@ -5,6 +5,7 @@ import {
   deleteDoc,
   doc,
   updateDoc,
+  getDocs,
   onSnapshot,
   query,
   where,
@@ -12,21 +13,33 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { db, auth } from "../../../lib/firebase";
+import { createDateHistory, writeInBatches } from "../utils/dateHistory";
+
+const logHistory = createDateHistory({
+  name: "routineLogs",
+  mapDoc: (docSnap) => ({ id: docSnap.id, ...docSnap.data() }),
+  update: (updater) => {
+    useRoutineStore.setState((state) => ({
+      routineLogs: updater(state.routineLogs),
+    }));
+    useRoutineStore.getState().checkLoading();
+  },
+  onLoading: (isHistoryLoading) => useRoutineStore.setState({ isHistoryLoading }),
+});
 
 export const useRoutineStore = create((set, get) => ({
   routines: [],
   routineLogs: [],
   isLoading: true,
+  isHistoryLoading: false,
   unsubscribeRoutines: null,
-  unsubscribeLogs: null,
 
   initializeRoutines: () => {
     const user = auth.currentUser;
     if (!user) return;
 
-    const { unsubscribeRoutines, unsubscribeLogs } = get();
+    const { unsubscribeRoutines } = get();
     if (unsubscribeRoutines) unsubscribeRoutines();
-    if (unsubscribeLogs) unsubscribeLogs();
 
     // Fetch Routines
     const qRoutines = query(collection(db, "routines"), where("userId", "==", user.uid));
@@ -40,34 +53,29 @@ export const useRoutineStore = create((set, get) => ({
       get().checkLoading();
     });
 
-    // Fetch Logs
-    const qLogs = query(collection(db, "routineLogs"), where("userId", "==", user.uid));
-    const unsubLogs = onSnapshot(qLogs, (snapshot) => {
-      const data = snapshot.docs.map((doc) => ({
-        id: doc.id,
-        ...doc.data(),
-      }));
-      set({ routineLogs: data });
-      get().checkLoading();
-    });
+    // Hanya bulan ini dan bulan lalu; bulan lama menyusul lewat ensureLogs
+    logHistory.start(user.uid);
 
-    set({ unsubscribeRoutines: unsubRoutines, unsubscribeLogs: unsubLogs });
+    set({ unsubscribeRoutines: unsubRoutines });
   },
+
+  // Memuat catatan rutinitas sejak bulan dari tanggal ini
+  ensureLogs: (dateKey) => logHistory.ensure(dateKey),
 
   checkLoading: () => {
     set({ isLoading: false });
   },
 
   clearRoutines: () => {
-    const { unsubscribeRoutines, unsubscribeLogs } = get();
+    const { unsubscribeRoutines } = get();
     if (unsubscribeRoutines) unsubscribeRoutines();
-    if (unsubscribeLogs) unsubscribeLogs();
+    logHistory.stop();
     set({
       routines: [],
       routineLogs: [],
       unsubscribeRoutines: null,
-      unsubscribeLogs: null,
       isLoading: true,
+      isHistoryLoading: false,
     });
   },
 
@@ -80,6 +88,7 @@ export const useRoutineStore = create((set, get) => ({
       title: title.trim(),
       createdAt: serverTimestamp(),
       orderIndex: get().routines.length,
+      ...(metadata.frequency ? { frequency: metadata.frequency } : {}),
       ...(metadata.chainId ? { chainId: metadata.chainId } : {}),
       ...(metadata.linkedGoalId ? { linkedGoalId: metadata.linkedGoalId } : {}),
       ...(metadata.linkedGoalTitle ? { linkedGoalTitle: metadata.linkedGoalTitle } : {}),
@@ -116,23 +125,30 @@ export const useRoutineStore = create((set, get) => ({
   deleteLogsForRoutines: async (routineIds = []) => {
     const idSet = new Set(routineIds);
     if (idSet.size === 0) return;
-    const logsToDelete = get().routineLogs.filter((log) =>
-      idSet.has(log.routineId)
-    );
-    if (logsToDelete.length === 0) return;
+    const user = auth.currentUser;
+    if (!user) return;
 
     set((state) => ({
       routineLogs: state.routineLogs.filter((log) => !idSet.has(log.routineId)),
     }));
 
     try {
-      for (let i = 0; i < logsToDelete.length; i += 450) {
-        const batch = writeBatch(db);
-        logsToDelete.slice(i, i + 450).forEach((log) => {
-          batch.delete(doc(db, "routineLogs", log.id));
-        });
-        await batch.commit();
-      }
+      // Dari server, karena catatan bulan lama mungkin belum dimuat
+      const snapshots = await Promise.all(
+        [...idSet].map((routineId) =>
+          getDocs(
+            query(
+              collection(db, "routineLogs"),
+              where("userId", "==", user.uid),
+              where("routineId", "==", routineId)
+            )
+          )
+        )
+      );
+      await writeInBatches(
+        snapshots.flatMap((snapshot) => snapshot.docs),
+        (batch, docSnap) => batch.delete(docSnap.ref)
+      );
     } catch (error) {
       console.error("Error deleting routine logs:", error);
     }
@@ -154,7 +170,8 @@ export const useRoutineStore = create((set, get) => ({
 
   toggleRoutineStatus: async (routineId, dateString) => {
     const user = auth.currentUser;
-    if (!user) return;
+    // Sebelum datanya termuat, centang bisa tercatat dua kali
+    if (!user || !logHistory.isReady(dateString)) return;
 
     const { routineLogs } = get();
     const existingLog = routineLogs.find(

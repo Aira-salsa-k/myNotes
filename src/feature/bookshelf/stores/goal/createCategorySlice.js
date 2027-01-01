@@ -60,7 +60,9 @@ export const createCategorySlice = (set, get) => ({
         return;
       }
 
-      set({ categories: catData, isCategoriesLoading: false });
+      // Kategori yang menjadi kosong setelah pernah terisi berarti sengaja dihapus
+      // (misalnya akunnya dihapus dari tab lain), jadi jangan dibuat ulang
+      set({ categories: catData, isCategoriesLoading: false, hasSeededCategories: true });
     });
 
     set({ unsubscribeCategories: unsubscribe });

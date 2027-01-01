@@ -94,6 +94,7 @@ const checkReminders = () => {
         icon: "/favicon/web-app-manifest-512x512.png",
         tag: `goal-${goal.id}`,
         renotify: true,
+        data: { goalId: goal.id },
         requireInteraction: true, // tetap tampil sampai ditutup (jika didukung OS)
       });
     } catch (error) {
@@ -106,6 +107,24 @@ const checkReminders = () => {
 };
 
 export const useGoalReminders = () => {
+  // Notifikasi sistem diklik: lihat public/sw.js
+  useEffect(() => {
+    const { revealGoal } = useGoalStore.getState();
+    const url = new URL(window.location.href);
+    const goalId = url.searchParams.get("goal");
+    if (goalId) {
+      url.searchParams.delete("goal");
+      window.history.replaceState(null, "", url);
+      revealGoal(goalId);
+    }
+
+    const onMessage = ({ data }) => {
+      if (data?.type === "open-goal") revealGoal(data.goalId);
+    };
+    navigator.serviceWorker?.addEventListener("message", onMessage);
+    return () => navigator.serviceWorker?.removeEventListener("message", onMessage);
+  }, []);
+
   useEffect(() => {
     checkReminders();
     const interval = setInterval(checkReminders, CHECK_INTERVAL_MS);

@@ -1,4 +1,4 @@
-import { TIMEFRAME_PERIODS } from "../stores/goal/goalConstants";
+import { TIMEFRAME_PERIODS } from "../stores/goal/goalConstants.js";
 
 export const MONTH_KEYS = TIMEFRAME_PERIODS.Monthly;
 
@@ -180,6 +180,47 @@ export const isGoalCompletedForContext = (goal, context = {}) => {
 };
 
 /**
+ * Jumlah hari dan minggu dari bulan pertama sampai bulan terakhir rangkaian,
+ * atau setahun penuh kalau tidak ada target bulanan.
+ */
+const getChainSpan = (year, monthlyGoals) => {
+  const indexes = monthlyGoals
+    .map((g) => MONTH_KEYS.indexOf(g.period))
+    .filter((index) => index >= 0);
+  const first = indexes.length > 0 ? Math.min(...indexes) : 0;
+  const last = indexes.length > 0 ? Math.max(...indexes) : 11;
+  const end = new Date(year, last + 1, 0, 12);
+  let days = 0;
+  let weeks = 0;
+  for (const day = new Date(year, first, 1, 12); day <= end; day.setDate(day.getDate() + 1)) {
+    days += 1;
+    // Seperti aturan ISO, sebuah minggu dimiliki oleh hari Kamisnya
+    if (day.getDay() === 4) weeks += 1;
+  }
+  return { days, weeks };
+};
+
+/** { done, total } untuk kartu mingguan/harian sebuah rangkaian; null kalau tidak ada. */
+const countRecurring = (chainGoals, level, year, periodTotal) => {
+  const list = chainGoals.filter((g) => g.level === level);
+  if (list.length === 0) return null;
+  let done = 0;
+  let total = 0;
+  list.forEach((g) => {
+    if (g.recurrence === level) {
+      // Kuncinya "2027-W51" atau "2027-12-22"
+      done += (g.completedPeriods || []).filter((key) => key.startsWith(`${year}-`)).length;
+      total += periodTotal;
+    } else {
+      done += g.isComplete ? 1 : 0;
+      total += 1;
+    }
+  });
+  // Centang di luar rentang bulan rangkaian tetap dihitung
+  return { done, total: Math.max(done, total) };
+};
+
+/**
  * Computes aggregate progress across a connected goal chain.
  * Note: Reaching 100% on monthly sub-goals displays 100% progress without force-completing the Yearly card.
  * @param {object} params
@@ -209,21 +250,11 @@ export const computeChainProgress = ({
   const monthlyPercent =
     monthlyTotal > 0 ? Math.round((monthlyCompleted / monthlyTotal) * 100) : null;
 
-  const weeklyGoals = chainGoals.filter((g) => g.level === "weekly");
-  const weeklyCompletedCount = weeklyGoals.reduce((acc, g) => {
-    const periodsCount = Array.isArray(g.completedPeriods)
-      ? g.completedPeriods.length
-      : 0;
-    return acc + periodsCount + (g.recurrence !== "weekly" && g.isComplete ? 1 : 0);
-  }, 0);
-
-  const dailyGoals = chainGoals.filter((g) => g.level === "daily");
-  const dailyCompletedCount = dailyGoals.reduce((acc, g) => {
-    const periodsCount = Array.isArray(g.completedPeriods)
-      ? g.completedPeriods.length
-      : 0;
-    return acc + periodsCount + (g.recurrence !== "daily" && g.isComplete ? 1 : 0);
-  }, 0);
+  const year =
+    rootGoal?.targetYear || chainGoals[0]?.targetYear || new Date().getFullYear();
+  const span = getChainSpan(year, monthlyGoals);
+  const weekly = countRecurring(chainGoals, "weekly", year, span.weeks);
+  const daily = countRecurring(chainGoals, "daily", year, span.days);
 
   const linkedRoutine =
     routines.find((r) => r.chainId === chainId) ||
@@ -231,15 +262,13 @@ export const computeChainProgress = ({
       ? routines.find((r) => r.id === rootGoal.linkedRoutineId)
       : null);
 
+  const now = new Date();
   let routineMonthDone = 0;
-  let routineTotalDone = 0;
   if (linkedRoutine) {
-    const now = new Date();
     const ymPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
     const logsForRoutine = routineLogs.filter(
       (log) => log.routineId === linkedRoutine.id
     );
-    routineTotalDone = logsForRoutine.length;
     routineMonthDone = logsForRoutine.filter(
       (log) => typeof log.date === "string" && log.date.startsWith(ymPrefix)
     ).length;
@@ -251,16 +280,14 @@ export const computeChainProgress = ({
     monthlyTotal,
     monthlyCompleted,
     monthlyPercent,
-    hasWeekly: weeklyGoals.length > 0,
-    weeklyCompletedCount,
-    hasDaily: dailyGoals.length > 0,
-    dailyCompletedCount,
+    weekly,
+    daily,
     linkedRoutine: linkedRoutine
       ? {
           id: linkedRoutine.id,
           title: linkedRoutine.title,
           monthDone: routineMonthDone,
-          totalDone: routineTotalDone,
+          monthTotal: new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(),
         }
       : null,
   };
