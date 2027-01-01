@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo": "firebase emulators:exec --config firebase.demo.json --project demo-reminderkuh \"node --env-file=.env.demo scripts/seed-demo.mjs && vite --mode demo --port 5180 --strictPort --open\"",
+    "storyboard": "vite --mode demo --port 5181 --strictPort --open /video/",
     "build": "vite build",
     "lint": "eslint .",
     "preview": "vite preview"
