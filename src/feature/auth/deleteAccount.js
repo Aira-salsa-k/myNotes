@@ -8,6 +8,8 @@ import {
 import {
   clearIndexedDbPersistence,
   collection,
+  deleteDoc,
+  doc,
   getDocsFromServer,
   query,
   terminate,
@@ -79,6 +81,10 @@ export const deleteAccount = async ({ password, onDeleting }) => {
       );
       await writeInBatches(snapshot.docs, (batch, docSnap) => batch.delete(docSnap.ref));
     }
+    // Ditolak kalau masukan terakhir baru saja dikirim; isinya hanya waktu kirim
+    await deleteDoc(doc(db, "feedbackLimits", user.uid)).catch((error) =>
+      console.warn("Feedback limit was not deleted:", error)
+    );
     await deleteUser(user);
   } catch (error) {
     startUserData();

@@ -91,6 +91,7 @@ const RoutineItem = ({ routine, isCompleted, toggleRoutineStatus, deleteRoutine,
              <input 
                autoFocus
                value={editTitle}
+               maxLength={200}
                onChange={(e) => setEditTitle(e.target.value)}
                onKeyDown={(e) => { if(e.key === 'Enter') handleSave(); if(e.key === 'Escape') setIsEditing(false); }}
                className="flex-1 bg-black/50 border border-lime-500/30 rounded-lg px-3 py-1 text-sm text-white focus:outline-none focus:border-lime-400"
@@ -244,6 +245,7 @@ export const RoutineList = ({ items, dateKey, metadata, placeholder, emptyText }
         <input
           type="text"
           value={newRoutine}
+          maxLength={200}
           onChange={(e) => setNewRoutine(e.target.value)}
           placeholder={placeholder}
           aria-label={placeholder}

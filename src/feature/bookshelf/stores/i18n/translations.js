@@ -189,6 +189,8 @@ export const translations = {
       "Bagikan pemikiran Anda untuk membantu kami menjadi lebih baik.",
     "footer.bug_placeholder": "Tulis saran atau laporan bug di sini...",
     "footer.send": "Kirim",
+    "feedback.too_soon": "Tunggu sekitar setengah menit sebelum mengirim lagi.",
+    "feedback.login_first": "Masuk dulu untuk mengirim masukan.",
   },
   en: {
     // App
@@ -378,6 +380,8 @@ export const translations = {
     "footer.bug_desc": "Share your thoughts to help us get better.",
     "footer.bug_placeholder": "Write your suggestions or bug reports here...",
     "footer.send": "Send",
+    "feedback.too_soon": "Please wait about half a minute before sending again.",
+    "feedback.login_first": "Sign in first to send feedback.",
   },
 };
 

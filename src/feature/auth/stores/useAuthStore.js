@@ -1,9 +1,9 @@
 import { create } from "zustand";
 import {
-  createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
   signOut,
   onAuthStateChanged,
+  sendEmailVerification,
   sendPasswordResetEmail,
   signInWithPopup,
   GoogleAuthProvider,
@@ -13,46 +13,64 @@ import { auth, db } from "../../../lib/firebase";
 
 const googleProvider = new GoogleAuthProvider();
 
-export const useAuthStore = create((set) => ({
+let unsubscribeAdmin = null;
+
+const unwatchAdmin = () => {
+  if (unsubscribeAdmin) unsubscribeAdmin();
+  unsubscribeAdmin = null;
+};
+
+// Akun admin = akun yang punya dokumen admins/{uid} (dibuat lewat Firebase Console)
+const watchAdmin = (uid) => {
+  unwatchAdmin();
+  unsubscribeAdmin = onSnapshot(
+    doc(db, "admins", uid),
+    (snapshot) => useAuthStore.setState({ isAdmin: snapshot.exists() }),
+    (error) => {
+      console.error("Error checking admin role:", error);
+      useAuthStore.setState({ isAdmin: false });
+    }
+  );
+};
+
+export const useAuthStore = create((set, get) => ({
   user: null,
+  isVerified: false,
   isAdmin: false,
   isLoading: true,
   error: null,
 
   // Setup auth listener
-  initializeAuth: () => {
-    let unsubscribeAdmin = null;
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      if (unsubscribeAdmin) unsubscribeAdmin();
-      unsubscribeAdmin = null;
-      set({ user, isAdmin: false, isLoading: false });
+  initializeAuth: () =>
+    onAuthStateChanged(auth, (user) => {
+      unwatchAdmin();
+      set({
+        user,
+        isVerified: Boolean(user?.emailVerified),
+        isAdmin: false,
+        isLoading: false,
+      });
+      if (user?.emailVerified) watchAdmin(user.uid);
+    }),
 
-      if (!user) return;
-      // Akun admin = akun yang punya dokumen admins/{uid} (dibuat lewat Firebase Console)
-      unsubscribeAdmin = onSnapshot(
-        doc(db, "admins", user.uid),
-        (snapshot) => set({ isAdmin: snapshot.exists() }),
-        (error) => {
-          console.error("Error checking admin role:", error);
-          set({ isAdmin: false });
-        }
-      );
-    });
-    return () => {
-      if (unsubscribeAdmin) unsubscribeAdmin();
-      unsubscribe();
-    };
+  sendVerification: async (language) => {
+    auth.languageCode = language;
+    await sendEmailVerification(auth.currentUser);
   },
 
-  register: async (email, password) => {
-    set({ isLoading: true, error: null });
-    try {
-      await createUserWithEmailAndPassword(auth, email, password);
-      // User will be automatically picked up by onAuthStateChanged
-    } catch (error) {
-      set({ error: error.message, isLoading: false });
-      throw error;
+  /** Menanyakan status verifikasi terbaru ke server. */
+  refreshVerification: async () => {
+    const user = auth.currentUser;
+    if (!user) return false;
+    await user.reload();
+    if (!user.emailVerified) return false;
+    // Firestore rules membaca status dari token, jadi tokennya harus ikut baru
+    await user.getIdToken(true);
+    if (!get().isVerified) {
+      set({ isVerified: true });
+      watchAdmin(user.uid);
     }
+    return true;
   },
 
   login: async (email, password) => {
@@ -85,13 +103,15 @@ export const useAuthStore = create((set) => ({
     }
   },
 
+  // Tidak memakai isLoading: App akan memuat ulang halaman login dan pesannya hilang
   resetPassword: async (email) => {
-    set({ isLoading: true, error: null });
+    set({ error: null });
     try {
       await sendPasswordResetEmail(auth, email);
-      set({ isLoading: false });
     } catch (error) {
-      set({ error: error.message, isLoading: false });
+      // Jangan beri tahu email mana yang terdaftar
+      if (error.code === "auth/user-not-found") return;
+      set({ error: error.message });
       throw error;
     }
   },

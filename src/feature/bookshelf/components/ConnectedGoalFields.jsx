@@ -223,6 +223,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             type="text"
             placeholder={t("goal.yearly_placeholder")}
             value={data.yearlyTitle}
+            maxLength={200}
             onChange={(e) => updateField({ yearlyTitle: e.target.value })}
             className={inputClass}
           />
@@ -230,6 +231,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             rows={2}
             placeholder={t("goal.desc_placeholder")}
             value={data.description}
+            maxLength={2000}
             onChange={(e) => updateField({ description: e.target.value })}
             className={`${inputClass} leading-relaxed resize-none`}
           />
@@ -256,6 +258,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             type="text"
             placeholder={t("goal.monthly_placeholder")}
             value={data.monthly.title}
+            maxLength={200}
             onChange={(e) =>
               updateNested("monthly", { title: e.target.value })
             }
@@ -319,6 +322,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             type="text"
             placeholder={t("goal.weekly_placeholder")}
             value={data.weekly.title}
+            maxLength={200}
             onChange={(e) =>
               updateNested("weekly", { title: e.target.value })
             }
@@ -360,6 +364,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             type="text"
             placeholder={t("goal.daily_placeholder")}
             value={data.daily.title}
+            maxLength={200}
             onChange={(e) => updateNested("daily", { title: e.target.value })}
             className={inputClass}
           />
@@ -400,6 +405,7 @@ export const ConnectedGoalFields = ({ data, onChange, fieldErrors = {} }) => {
             type="text"
             placeholder={t("goal.routine_placeholder")}
             value={data.routine.title}
+            maxLength={200}
             onChange={(e) =>
               updateNested("routine", { title: e.target.value })
             }

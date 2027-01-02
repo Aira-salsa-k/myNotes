@@ -1,0 +1,245 @@
+rules_version = '2';
+
+// Diuji dengan `npm run test:rules`.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Email wajib terverifikasi; akun Google sudah terverifikasi sejak awal
+    function isMember() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isMember() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+    }
+
+    function ownsExisting() {
+      return isMember() && resource.data.userId == request.auth.uid;
+    }
+
+    // Membuka atau menghapus dokumen yang sudah tidak ada bukan pelanggaran
+    function ownsOrMissing() {
+      return isMember() && (resource == null || resource.data.userId == request.auth.uid);
+    }
+
+    function ownsIncoming() {
+      return isMember() && request.resource.data.userId == request.auth.uid;
+    }
+
+    // Dokumen lama boleh punya field lain, asalkan tidak ikut diubah
+    function changesOnly(fields) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(fields);
+    }
+
+    function isText(data, field, max) {
+      return data.get(field, null) == null
+        || (data[field] is string && data[field].size() <= max);
+    }
+
+    function isNumber(data, field) {
+      return data.get(field, null) == null || data[field] is number;
+    }
+
+    function isTime(data, field) {
+      return data.get(field, null) == null
+        || data[field] is timestamp
+        || (data[field] is string && data[field].size() <= 40);
+    }
+
+    // --- Goal ---
+    function goalFields() {
+      return [
+        'userId', 'title', 'description', 'category', 'timeframe', 'period', 'targetYear',
+        'isComplete', 'completedAt', 'createdAt', 'orderIndex', 'mode', 'chainId', 'rootGoalId',
+        'parentGoalId', 'rootGoalTitle', 'level', 'recurrence', 'completedPeriods',
+        'linkedRoutineId', 'reminder'
+      ];
+    }
+
+    function isReminder(data) {
+      let reminder = data.get('reminder', null);
+      return reminder == null || (
+        reminder is map
+        && reminder.keys().hasOnly(['enabled', 'type', 'date', 'days', 'time', 'setAt'])
+        && reminder.get('enabled', false) is bool
+        && isText(reminder, 'type', 20)
+        && isText(reminder, 'date', 40)
+        && isText(reminder, 'time', 10)
+        && isText(reminder, 'setAt', 40)
+        && reminder.get('days', []) is list
+        && reminder.get('days', []).size() <= 7
+        && reminder.get('days', []).hasOnly([0, 1, 2, 3, 4, 5, 6])
+      );
+    }
+
+    function isPeriodList(data) {
+      let periods = data.get('completedPeriods', null);
+      return periods == null || (
+        periods is list && periods.size() <= 800 && periods.join('').size() <= 12000
+      );
+    }
+
+    function isGoal(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 500
+        && isText(data, 'description', 5000)
+        && isText(data, 'category', 100)
+        && isText(data, 'timeframe', 20)
+        && isText(data, 'period', 40)
+        && isNumber(data, 'targetYear')
+        && data.get('isComplete', false) is bool
+        && isTime(data, 'completedAt')
+        && isTime(data, 'createdAt')
+        && isNumber(data, 'orderIndex')
+        && isText(data, 'mode', 20)
+        && isText(data, 'chainId', 200)
+        && isText(data, 'rootGoalId', 200)
+        && isText(data, 'parentGoalId', 200)
+        && isText(data, 'rootGoalTitle', 500)
+        && isText(data, 'level', 20)
+        && isText(data, 'recurrence', 20)
+        && isText(data, 'linkedRoutineId', 200)
+        && isPeriodList(data)
+        && isReminder(data);
+    }
+
+    match /goals/{id} {
+      allow get, delete: if ownsOrMissing();
+      allow list: if ownsExisting();
+      allow create: if ownsIncoming()
+        && request.resource.data.keys().hasOnly(goalFields())
+        && isGoal(request.resource.data);
+      allow update: if ownsExisting() && ownsIncoming()
+        && changesOnly(goalFields())
+        && isGoal(request.resource.data);
+    }
+
+    // --- Kategori ---
+    function isCategory(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() <= 100
+        && isText(data, 'color', 200)
+        && isTime(data, 'createdAt');
+    }
+
+    match /goalCategories/{id} {
+      allow get, delete: if ownsOrMissing();
+      allow list: if ownsExisting();
+      allow create: if ownsIncoming()
+        && request.resource.data.keys().hasOnly(['userId', 'name', 'color', 'createdAt'])
+        && isCategory(request.resource.data);
+      allow update: if ownsExisting() && ownsIncoming()
+        && changesOnly(['name', 'color', 'createdAt'])
+        && isCategory(request.resource.data);
+    }
+
+    // --- Rutinitas ---
+    function routineFields() {
+      return [
+        'userId', 'title', 'createdAt', 'orderIndex', 'frequency', 'chainId',
+        'linkedGoalId', 'linkedGoalTitle', 'category'
+      ];
+    }
+
+    function isRoutine(data) {
+      return data.title is string && data.title.size() > 0 && data.title.size() <= 500
+        && isTime(data, 'createdAt')
+        && isNumber(data, 'orderIndex')
+        && isText(data, 'frequency', 20)
+        && isText(data, 'chainId', 200)
+        && isText(data, 'linkedGoalId', 200)
+        && isText(data, 'linkedGoalTitle', 500)
+        && isText(data, 'category', 100);
+    }
+
+    match /routines/{id} {
+      allow get, delete: if ownsOrMissing();
+      allow list: if ownsExisting();
+      allow create: if ownsIncoming()
+        && request.resource.data.keys().hasOnly(routineFields())
+        && isRoutine(request.resource.data);
+      allow update: if ownsExisting() && ownsIncoming()
+        && changesOnly(routineFields())
+        && isRoutine(request.resource.data);
+    }
+
+    // Centang hanya dibuat dan dihapus, tidak pernah diubah
+    match /routineLogs/{id} {
+      allow get, delete: if ownsOrMissing();
+      allow list: if ownsExisting();
+      allow create: if ownsIncoming()
+        && request.resource.data.keys().hasOnly(['userId', 'routineId', 'date', 'createdAt'])
+        && request.resource.data.routineId is string
+        && request.resource.data.routineId.size() <= 200
+        && request.resource.data.date is string
+        && request.resource.data.date.size() <= 10
+        && isTime(request.resource.data, 'createdAt');
+    }
+
+    // --- Pomodoro ---
+    function sessionFields() {
+      return [
+        'userId', 'goalId', 'goalTitle', 'goalCategory', 'duration', 'date', 'createdAt', 'type'
+      ];
+    }
+
+    function isSession(data) {
+      return isText(data, 'goalId', 200)
+        && isText(data, 'goalTitle', 500)
+        && isText(data, 'goalCategory', 100)
+        && data.duration is number
+        && data.date is string && data.date.size() <= 40
+        && isTime(data, 'createdAt')
+        && isText(data, 'type', 20);
+    }
+
+    match /pomodoroSessions/{id} {
+      allow get, delete: if ownsOrMissing();
+      allow list: if ownsExisting();
+      allow create: if ownsIncoming()
+        && request.resource.data.keys().hasOnly(sessionFields())
+        && isSession(request.resource.data);
+      allow update: if ownsExisting() && ownsIncoming()
+        && changesOnly(sessionFields())
+        && isSession(request.resource.data);
+    }
+
+    // --- Masukan: satu kiriman per 25 detik untuk tiap akun ---
+    // Setiap masukan wajib dikirim bersama pembaruan feedbackLimits/{uid} yang menunjuk
+    // masukan itu, jadi jedanya tidak bisa dilewati dengan mengirim langsung ke API.
+    match /feedback/{id} {
+      allow read, delete: if isAdmin();
+      allow create: if isMember()
+        && request.resource.data.keys().hasOnly(['content', 'timestamp', 'deviceInfo'])
+        && request.resource.data.content is string
+        && request.resource.data.content.size() > 0
+        && request.resource.data.content.size() <= 3000
+        && request.resource.data.timestamp == request.time
+        && isText(request.resource.data, 'deviceInfo', 500)
+        && getAfter(/databases/$(database)/documents/feedbackLimits/$(request.auth.uid)).data.lastId == id
+        && getAfter(/databases/$(database)/documents/feedbackLimits/$(request.auth.uid)).data.lastAt == request.time;
+    }
+
+    match /feedbackLimits/{uid} {
+      function isLimit() {
+        return isMember() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['lastId', 'lastAt'])
+          && request.resource.data.lastId is string
+          && request.resource.data.lastId.size() <= 200
+          && request.resource.data.lastAt == request.time;
+      }
+
+      function isCooledDown() {
+        return request.time > resource.data.lastAt + duration.value(25, 's');
+      }
+
+      allow create: if isLimit();
+      allow update: if isLimit() && isCooledDown();
+      // Dihapus bersama akunnya, tapi bukan untuk mengakali jeda
+      allow delete: if isMember() && request.auth.uid == uid
+        && (resource == null || isCooledDown());
+    }
+
+    // Admin ditambahkan lewat Firebase Console
+    match /admins/{uid} {
+      allow get: if isMember() && request.auth.uid == uid;
+    }
+  }
+}

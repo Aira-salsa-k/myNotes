@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import { z } from "zod";
 import {
   Mail,
   Lock,
@@ -20,17 +19,6 @@ import { useLanguageStore } from "../bookshelf/stores/useLanguageStore";
 import { LoadingState } from "../bookshelf/components/LoadingState";
 import { GridPattern } from "../../components/ui/grid-pattern";
 
-const registerValidationSchema = z
-  .object({
-    email: z.string().trim().email(),
-    password: z.string().min(6),
-    confirmPassword: z.string().min(6),
-  })
-  .refine((data) => data.password === data.confirmPassword, {
-    path: ["confirmPassword"],
-    message: "PASSWORD_MISMATCH",
-  });
-
 const AUTH_COPY = {
   id: {
     back: "Kembali ke beranda",
@@ -49,22 +37,18 @@ const AUTH_COPY = {
       "Masukkan email terdaftar dan kami akan mengirim tautan untuk mengatur ulang passwordmu.",
     emailLabel: "Email",
     passwordLabel: "Password",
-    confirmPasswordLabel: "Konfirmasi Password",
-    passwordHint: "Minimal 6 karakter",
-    passwordMismatch: "Konfirmasi password tidak cocok.",
-    passwordTooShort: "Password minimal 6 karakter.",
     forgotLink: "Lupa password?",
     submitLogin: "Masuk",
-    submitRegister: "Buat Akun Gratis",
     submitForgot: "Kirim Link Reset",
     processing: "Memproses...",
     or: "Atau",
     googleLogin: "Masuk dengan Google",
-    googleRegister: "Daftar cepat dengan Google",
+    googleRegister: "Daftar dengan Google",
+    registerNote: "Tanpa password baru. Akun email yang sudah ada tetap bisa masuk seperti biasa.",
     noAccount: "Belum punya akun?",
     hasAccount: "Sudah punya akun?",
     backToLogin: "Kembali ke halaman Masuk",
-    resetSent: "Link reset password telah dikirim ke email Anda.",
+    resetSent: "Kalau email itu terdaftar, link reset password sudah dikirim.",
     onboardingTitle: "Satu ruang kerja tenang untuk semua targetmu.",
     onboardingSub:
       "Dari visi tahunan sampai kebiasaan 15 menit tiap hari — semua terukur dan tersinkron.",
@@ -101,22 +85,18 @@ const AUTH_COPY = {
       "Enter your registered email and we'll send you a link to reset your password.",
     emailLabel: "Email",
     passwordLabel: "Password",
-    confirmPasswordLabel: "Confirm Password",
-    passwordHint: "At least 6 characters",
-    passwordMismatch: "Passwords do not match.",
-    passwordTooShort: "Password must be at least 6 characters.",
     forgotLink: "Forgot password?",
     submitLogin: "Sign In",
-    submitRegister: "Create Free Account",
     submitForgot: "Send Reset Link",
     processing: "Processing...",
     or: "Or",
     googleLogin: "Sign in with Google",
-    googleRegister: "Quick sign up with Google",
+    googleRegister: "Sign up with Google",
+    registerNote: "No new password needed. Existing email accounts can still sign in as usual.",
     noAccount: "Don't have an account?",
     hasAccount: "Already have an account?",
     backToLogin: "Back to Sign In",
-    resetSent: "A password reset link has been sent to your email.",
+    resetSent: "If that email is registered, a password reset link has been sent.",
     onboardingTitle: "One calm workspace for every goal that matters.",
     onboardingSub:
       "From yearly ambitions to 15-minute daily habits — measurable and synced in real time.",
@@ -165,12 +145,11 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
   const [mode, setMode] = useState(initialMode); // "login" | "register" | "forgot"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [localError, setLocalError] = useState("");
   const [message, setMessage] = useState("");
+  const [isSendingReset, setIsSendingReset] = useState(false);
 
-  const { login, register, resetPassword, error, isLoading, clearError } =
+  const { login, resetPassword, error, isLoading, clearError } =
     useAuthStore();
   const { theme, toggleTheme } = useThemeStore();
   const language = useLanguageStore((state) => state.language);
@@ -196,14 +175,6 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
         ? "Invalid email format."
         : "Format email tidak valid. Pastikan penulisan email benar.";
     }
-    if (err.includes("auth/email-already-in-use")) {
-      return language === "en"
-        ? "This email is already registered. Please sign in instead."
-        : "Email ini sudah terdaftar. Silakan gunakan email lain atau login.";
-    }
-    if (err.includes("auth/weak-password")) {
-      return copy.passwordTooShort;
-    }
     if (err.includes("auth/too-many-requests")) {
       return language === "en"
         ? "Too many failed attempts. Please try again later."
@@ -216,7 +187,6 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
 
   const switchMode = (nextMode) => {
     clearError();
-    setLocalError("");
     setMessage("");
     setMode(nextMode);
   };
@@ -224,45 +194,25 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     clearError();
-    setLocalError("");
     setMessage("");
-
-    if (isRegister) {
-      const parsed = registerValidationSchema.safeParse({
-        email,
-        password,
-        confirmPassword,
-      });
-      if (!parsed.success) {
-        const firstIssue = parsed.error.issues[0];
-        if (firstIssue?.message === "PASSWORD_MISMATCH") {
-          setLocalError(copy.passwordMismatch);
-        } else if (firstIssue?.path?.[0] === "password") {
-          setLocalError(copy.passwordTooShort);
-        } else {
-          setLocalError(getFriendlyErrorMessage("auth/invalid-email"));
-        }
-        return;
-      }
-    }
 
     try {
       if (isForgotPass) {
+        setIsSendingReset(true);
         await resetPassword(email);
         setMessage(copy.resetSent);
-      } else if (isLogin) {
-        await login(email, password);
       } else {
-        await register(email, password);
+        await login(email, password);
       }
     } catch {
       // Error is handled by store
+    } finally {
+      setIsSendingReset(false);
     }
   };
 
   const handleGoogleAuth = async () => {
     clearError();
-    setLocalError("");
     setMessage("");
     try {
       await useAuthStore.getState().loginWithGoogle();
@@ -271,7 +221,7 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
     }
   };
 
-  const activeError = localError || getFriendlyErrorMessage(error);
+  const activeError = getFriendlyErrorMessage(error);
 
   const authFormCard = (
     <div className="bg-white/[0.03] backdrop-blur-xl border border-white/10 rounded-3xl p-6 sm:p-8 shadow-2xl">
@@ -310,115 +260,92 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
           </div>
         )}
 
-        <div>
-          <label className="block text-xs font-bold text-gray-400 mb-1.5">
-            {copy.emailLabel}
-          </label>
-          <div className="relative">
-            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <Mail size={16} className="text-gray-500" />
-            </div>
-            <input
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all font-sans"
-              placeholder="anda@email.com"
-            />
-          </div>
-        </div>
-
-        {!isForgotPass && (
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-bold text-gray-400">
-                {copy.passwordLabel}
+        {!isRegister && (
+          <>
+            <div>
+              <label className="block text-xs font-bold text-gray-400 mb-1.5">
+                {copy.emailLabel}
               </label>
-              {isLogin ? (
-                <button
-                  type="button"
-                  onClick={() => switchMode("forgot")}
-                  className="text-[11px] font-bold text-gray-400 hover:text-lime-300 transition-colors cursor-pointer"
-                >
-                  {copy.forgotLink}
-                </button>
-              ) : (
-                <span className="text-[10px] font-semibold text-gray-500">
-                  {copy.passwordHint}
-                </span>
-              )}
-            </div>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Lock size={16} className="text-gray-500" />
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                  <Mail size={16} className="text-gray-500" />
+                </div>
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all font-sans"
+                  placeholder="anda@email.com"
+                />
               </div>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-11 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all font-sans"
-                placeholder="••••••••"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
             </div>
-          </div>
-        )}
 
-        {isRegister && (
-          <div>
-            <label className="block text-xs font-bold text-gray-400 mb-1.5">
-              {copy.confirmPasswordLabel}
-            </label>
-            <div className="relative">
-              <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-                <Lock size={16} className="text-gray-500" />
+            {!isForgotPass && (
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-xs font-bold text-gray-400">
+                    {copy.passwordLabel}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => switchMode("forgot")}
+                    className="text-[11px] font-bold text-gray-400 hover:text-lime-300 transition-colors cursor-pointer"
+                  >
+                    {copy.forgotLink}
+                  </button>
+                </div>
+                <div className="relative">
+                  <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                    <Lock size={16} className="text-gray-500" />
+                  </div>
+                  <input
+                    type={showPassword ? "text" : "password"}
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-11 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all font-sans"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute inset-y-0 right-0 pr-3.5 flex items-center text-gray-500 hover:text-gray-300 transition-colors cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
               </div>
-              <input
-                type={showPassword ? "text" : "password"}
-                required
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full bg-black/40 border border-white/10 rounded-xl pl-10 pr-4 py-3 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all font-sans"
-                placeholder="••••••••"
-              />
-            </div>
-          </div>
-        )}
+            )}
 
-        <button
-          type="submit"
-          disabled={isLoading}
-          className="w-full bg-lime-300 text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-lime-400 transition-all disabled:opacity-50 cursor-pointer mt-2"
-        >
-          <span>
-            {isLoading
-              ? copy.processing
-              : isForgotPass
-                ? copy.submitForgot
-                : isLogin
-                  ? copy.submitLogin
-                  : copy.submitRegister}
-          </span>
-          {!isLoading && <ArrowRight size={15} />}
-        </button>
+            <button
+              type="submit"
+              disabled={isLoading || isSendingReset}
+              className="w-full bg-lime-300 text-black font-bold py-3 rounded-xl flex items-center justify-center gap-2 hover:bg-lime-400 transition-all disabled:opacity-50 cursor-pointer mt-2"
+            >
+              <span>
+                {isLoading || isSendingReset
+                  ? copy.processing
+                  : isForgotPass
+                    ? copy.submitForgot
+                    : copy.submitLogin}
+              </span>
+              {!isLoading && <ArrowRight size={15} />}
+            </button>
+          </>
+        )}
 
         {!isForgotPass && (
           <>
-            <div className="relative flex items-center py-1">
-              <div className="flex-grow border-t border-white/10" />
-              <span className="flex-shrink-0 mx-3 text-gray-500 text-xs">
-                {copy.or}
-              </span>
-              <div className="flex-grow border-t border-white/10" />
-            </div>
+            {isLogin && (
+              <div className="relative flex items-center py-1">
+                <div className="flex-grow border-t border-white/10" />
+                <span className="flex-shrink-0 mx-3 text-gray-500 text-xs">
+                  {copy.or}
+                </span>
+                <div className="flex-grow border-t border-white/10" />
+              </div>
+            )}
 
             <button
               type="button"
@@ -429,6 +356,11 @@ export const AuthFeature = ({ initialMode = "login", onBack }) => {
               <GoogleIcon />
               <span>{isLogin ? copy.googleLogin : copy.googleRegister}</span>
             </button>
+            {isRegister && (
+              <p className="text-center text-xs leading-relaxed text-gray-500">
+                {copy.registerNote}
+              </p>
+            )}
           </>
         )}
       </form>

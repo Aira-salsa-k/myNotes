@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { addDoc, collection, serverTimestamp } from "firebase/firestore";
 import { Heart, MessageSquareHeart, Send, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import { db } from "../../../lib/firebase";
+import { isSentTooSoon, sendFeedback } from "../../../lib/feedback";
 import { useAuthStore } from "../../auth/stores/useAuthStore";
 import { useLanguageStore } from "../stores/useLanguageStore";
 import { getPanelAnchor } from "../utils/panelAnchor";
@@ -79,7 +78,7 @@ const SECONDARY =
 
 /** Ikon pesan di navbar + pop-up survei pada hari ke-3, 7, 14, 21, dan 30. */
 export const SurveyMessage = ({ isPaused }) => {
-  const language = useLanguageStore((state) => state.language);
+  const { language, t } = useLanguageStore();
   const text = TEXT[language] || TEXT.id;
   const user = useAuthStore((state) => state.user);
   const uid = user?.uid;
@@ -153,16 +152,12 @@ export const SurveyMessage = ({ isPaused }) => {
     ];
     try {
       // Bentuk dokumennya sama dengan feedback di footer, jadi masuk ke kotak yang sama
-      await addDoc(collection(db, "feedback"), {
-        content: lines.join("\n"),
-        timestamp: serverTimestamp(),
-        deviceInfo: navigator.userAgent,
-      });
+      await sendFeedback(lines.join("\n"));
       remember({ isAnswered: true, dismissedDay: Math.max(dueDay, saved.dismissedDay) });
       setStatus("sent");
     } catch (error) {
       console.error("Error sending survey:", error);
-      setStatus("error");
+      setStatus(isSentTooSoon(error) ? "tooSoon" : "error");
     }
   };
 
@@ -263,9 +258,9 @@ export const SurveyMessage = ({ isPaused }) => {
             className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-3 py-2.5 text-base sm:text-sm text-white outline-none focus:border-lime-300/50"
           />
         </label>
-        {status === "error" && (
+        {(status === "error" || status === "tooSoon") && (
           <p role="alert" className="text-sm text-red-400">
-            {text.error}
+            {status === "tooSoon" ? t("feedback.too_soon") : text.error}
           </p>
         )}
         <div className="flex gap-2">

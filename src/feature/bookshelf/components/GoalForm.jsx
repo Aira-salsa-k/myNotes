@@ -433,6 +433,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 type="text"
                 placeholder={t("goal.category_placeholder")}
                 value={newCatName}
+                maxLength={50}
                 onChange={(e) => setNewCatName(e.target.value)}
                 className="w-full bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5 text-base sm:text-sm text-white placeholder-gray-500 outline-none focus:border-lime-300/40"
               />
@@ -531,6 +532,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 placeholder={t("goal.title_placeholder")}
                 className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm font-medium text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all"
                 value={formData.title}
+                maxLength={200}
                 onChange={(e) =>
                   setFormData({ ...formData, title: e.target.value })
                 }
@@ -551,6 +553,7 @@ export const GoalForm = ({ editData, onCloseEdit }) => {
                 rows={3}
                 className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-base sm:text-sm leading-relaxed text-white placeholder-gray-500 focus:outline-none focus:border-lime-300/40 transition-all resize-none"
                 value={formData.description}
+                maxLength={2000}
                 onChange={(e) =>
                   setFormData({ ...formData, description: e.target.value })
                 }

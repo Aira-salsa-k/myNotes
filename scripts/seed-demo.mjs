@@ -44,7 +44,8 @@ if (!res.ok) {
 
 const app = initializeApp({ projectId: PROJECT_ID, apiKey: "demo-key" });
 const db = getFirestore(app);
-connectFirestoreEmulator(db, "127.0.0.1", 8080);
+// "owner" melewati firestore.rules, hanya dikenal oleh emulator
+connectFirestoreEmulator(db, "127.0.0.1", 8080, { mockUserToken: "owner" });
 const commits = [];
 for (let i = 0; i < writes.length; i += 450) {
   const batch = writeBatch(db);

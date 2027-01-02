@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import GoalPlannerFeature from "./feature/bookshelf/GoalPlannerFeature";
 import { AuthFeature } from "./feature/auth/AuthFeature";
+import { VerifyEmail } from "./feature/auth/VerifyEmail";
 import { LandingPage } from "./feature/landing/LandingPage";
 import { useAuthStore } from "./feature/auth/stores/useAuthStore";
 import { forgetAccountDeleted, wasAccountDeleted } from "./feature/auth/deleteAccount";
@@ -12,7 +13,7 @@ import { LoadingState } from "./feature/bookshelf/components/LoadingState";
 import "./App.css";
 
 function App() {
-  const { user, isLoading, initializeAuth } = useAuthStore();
+  const { user, isVerified, isLoading, initializeAuth } = useAuthStore();
   const { t } = useLanguageStore();
   // Untuk pengunjung yang belum login: null = landing page, selain itu halaman auth
   const [authMode, setAuthMode] = useState(null);
@@ -35,12 +36,12 @@ function App() {
   }, [initializeAuth]);
 
   useEffect(() => {
-    if (user) {
+    if (user && isVerified) {
       startUserData();
     } else {
       stopUserData();
     }
-  }, [user]);
+  }, [user, isVerified]);
 
   if (isLoading) {
     return (
@@ -56,7 +57,7 @@ function App() {
     setAuthMode(mode);
   };
 
-  if (user) return <GoalPlannerFeature />;
+  if (user) return isVerified ? <GoalPlannerFeature /> : <VerifyEmail />;
 
   if (!authMode) {
     return (

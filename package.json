@@ -9,6 +9,7 @@
     "storyboard": "vite --mode demo --port 5181 --strictPort --open /video/",
     "build": "vite build",
     "lint": "eslint .",
+    "test:rules": "firebase emulators:exec --config firebase.test.json --project demo-rules \"node scripts/test-rules.mjs\"",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -39,5 +40,8 @@
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.4.0",
     "vite": "^8.0.1"
+  },
+  "overrides": {
+    "@grpc/grpc-js": "^1.13.7"
   }
 }

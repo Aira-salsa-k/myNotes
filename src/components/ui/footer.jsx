@@ -11,8 +11,8 @@ import {
   Bug,
   MessageSquare,
 } from "lucide-react";
-import { db } from "../../lib/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { isSentTooSoon, sendFeedback } from "../../lib/feedback";
+import { useAuthStore } from "../../feature/auth/stores/useAuthStore";
 import { GridPattern } from "./grid-pattern";
 import { Notification } from "./notification";
 import { cn } from "../../lib/utils";
@@ -20,6 +20,7 @@ import { useLanguageStore } from "../../feature/bookshelf/stores/useLanguageStor
 
 export function Footer() {
   const year = new Date().getFullYear();
+  const user = useAuthStore((state) => state.user);
   const [feedback, setFeedback] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [notification, setNotification] = useState(null);
@@ -49,11 +50,7 @@ export function Footer() {
 
     setIsSubmitting(true);
     try {
-      await addDoc(collection(db, "feedback"), {
-        content: feedback,
-        timestamp: serverTimestamp(),
-        deviceInfo: navigator.userAgent,
-      });
+      await sendFeedback(feedback.trim());
 
       setFeedback("");
       setNotification({
@@ -64,7 +61,9 @@ export function Footer() {
       console.error("Error sending feedback:", error);
       setNotification({
         type: "error",
-        message: "Maaf, terjadi kesalahan saat mengirim feedback.",
+        message: isSentTooSoon(error)
+          ? t("feedback.too_soon")
+          : "Maaf, terjadi kesalahan saat mengirim feedback.",
       });
     } finally {
       setIsSubmitting(false);
@@ -142,37 +141,41 @@ export function Footer() {
               <p className="text-gray-400 text-sm mb-6 leading-relaxed">
                 {t("footer.bug_desc")}
               </p>
-              <form onSubmit={handleSendFeedback} className="flex gap-3">
-                <div className="relative flex-grow">
-                  <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-gray-500">
-                    <MessageSquare size={16} />
+              {user ? (
+                <form onSubmit={handleSendFeedback} className="flex gap-3">
+                  <div className="relative flex-grow">
+                    <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none text-gray-500">
+                      <MessageSquare size={16} />
+                    </div>
+                    <input
+                      type="text"
+                      value={feedback}
+                      maxLength={2000}
+                      onChange={(e) => setFeedback(e.target.value)}
+                      placeholder={t("footer.bug_placeholder")}
+                      className="w-full bg-black/40 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-lime-500/50 focus:ring-1 focus:ring-lime-500/20 transition-all"
+                      required
+                      disabled={isSubmitting}
+                    />
                   </div>
-                  <input
-                    type="text"
-                    value={feedback}
-                    maxLength={2000}
-                    onChange={(e) => setFeedback(e.target.value)}
-                    placeholder={t("footer.bug_placeholder")}
-                    className="w-full bg-black/40 border border-white/10 rounded-2xl py-3 pl-12 pr-4 text-sm text-white placeholder-gray-600 focus:outline-none focus:border-lime-500/50 focus:ring-1 focus:ring-lime-500/20 transition-all"
-                    required
+                  <button
+                    type="submit"
                     disabled={isSubmitting}
-                  />
-                </div>
-                <button
-                  type="submit"
-                  disabled={isSubmitting}
-                  className="bg-lime-300 text-black px-6 rounded-2xl font-bold text-sm hover:bg-white transition-all shadow-lg shadow-lime-300/10 flex items-center justify-center gap-2 h-11 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {isSubmitting ? (
-                    <div className="animate-spin h-4 w-4 border-2 border-black border-t-transparent rounded-full" />
-                  ) : (
-                    <>
-                      <Send size={16} />
-                      <span className="hidden sm:inline">{t("footer.send")}</span>
-                    </>
-                  )}
-                </button>
-              </form>
+                    className="bg-lime-300 text-black px-6 rounded-2xl font-bold text-sm hover:bg-white transition-all shadow-lg shadow-lime-300/10 flex items-center justify-center gap-2 h-11 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {isSubmitting ? (
+                      <div className="animate-spin h-4 w-4 border-2 border-black border-t-transparent rounded-full" />
+                    ) : (
+                      <>
+                        <Send size={16} />
+                        <span className="hidden sm:inline">{t("footer.send")}</span>
+                      </>
+                    )}
+                  </button>
+                </form>
+              ) : (
+                <p className="text-sm font-bold text-lime-300">{t("feedback.login_first")}</p>
+              )}
             </div>
           </div>
         </div>
